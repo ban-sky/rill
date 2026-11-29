@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  statuses: write
 
 env:
   FLUTTER_VERSION: "3.50.1"
@@ -126,6 +127,16 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
+
+      - name: Report Android failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          desc=$(grep -a -E 'FAILURE:|What went wrong|error:|Could not|Execution failed' android-build.log | tail -n 1 | cut -c1-130) || true
+          [ -n "$desc" ] || desc="Android build failed; see Actions log"
+          gh api -X POST "repos/${{ github.repository }}/statuses/${{ github.sha }}" \
+            -f state=failure -f context=android-build -f description="$desc"
 
       - name: Rename APK
         run: |
