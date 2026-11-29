@@ -169,21 +169,29 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: dist
-      - name: Resolve release tag
+      - name: Resolve release metadata
         id: release
         shell: bash
         run: |
+          V=$(grep -m1 '^version:' pubspec.yaml | sed -E 's/^version:[[:space:]]*([0-9]+\.[0-9]+\.[0-9]+).*/\1/')
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then
-            echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+            TAG="$GITHUB_REF_NAME"
           else
-            V=$(grep -m1 '^version:' pubspec.yaml | sed -E 's/^version:[[:space:]]*([0-9]+\.[0-9]+\.[0-9]+).*/\1/')
-            echo "tag=v$V" >> "$GITHUB_OUTPUT"
+            TAG="v$V"
           fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
       - name: Collect artifacts
+        shell: bash
         run: |
           mkdir -p release
-          find dist -type f \( -name "*.exe" -o -name "*.apk" \) -exec cp {} release/ \;
+          find dist -type f \( -name "Rill-*-setup.exe" -o -name "*.apk" \) -exec cp {} release/ \;
+          (cd dist/rill-windows-portable && zip -qr "$GITHUB_WORKSPACE/release/Rill-${{ steps.release.outputs.version }}-windows-x64-portable.zip" .)
           ls -lh release
+      - name: Remove stale portable executable asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release delete-asset "${{ steps.release.outputs.tag }}" rill.exe -y || true
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.release.outputs.tag }}
