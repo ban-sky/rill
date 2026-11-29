@@ -112,10 +112,20 @@ jobs:
               "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > android/key.properties
           fi
       - name: Build release APK
+        shell: bash
         run: |
-          flutter build apk --release \
+          set -o pipefail
+          if ! flutter build apk --release \
             --build-name="$APP_VERSION" \
-            --build-number="${{ github.run_number }}"
+            --build-number="${{ github.run_number }}" 2>&1 | tee android-build.log; then
+            {
+              echo "## Android build failed"
+              echo '```'
+              tail -n 160 android-build.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
 
       - name: Rename APK
         run: |
