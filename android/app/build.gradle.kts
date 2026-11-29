@@ -15,7 +15,8 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace = "com.rill.music"
-    compileSdk = flutter.compileSdkVersion
+    // permission_handler_android 13.x is compiled against API 37.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

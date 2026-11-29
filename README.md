@@ -28,13 +28,15 @@
 
 安装包与 APK 会附加到 `v*` 标签对应的 GitHub Release。若没有配置 Android 签名密钥，CI 产出的 APK 使用 debug 签名，适合自用测试，不适合上架应用商店。
 
+Windows 10/11 通常已自带运行库；如果启动时提示缺少 `VCRUNTIME140_1.dll` 或 `MSVCP140.dll`，请安装 [Microsoft Visual C++ 2015–2022 Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe)。安装包未做代码签名，首次运行可能出现 SmartScreen 提示，选择“更多信息 → 仍要运行”即可。
+
 ## 从源码构建
 
 ### 环境
 
 - Flutter `3.50.1`（stable，Dart 3.14）
 - Windows：Visual Studio 2022（Desktop development with C++）、Inno Setup 6（仅打包安装包）
-- Android：JDK 17、Android SDK
+- Android：JDK 17、Android SDK Platform 37（`compileSdk = 37`）
 
 ```bash
 flutter pub get
