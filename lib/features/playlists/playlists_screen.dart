@@ -61,7 +61,7 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('删除歌单'),
-        content: Text('确定删除「${playlist.name}」？歌曲本身不会被删除。'),
+        content: Text('确定删除「${playlist.name}」？'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('取消')),
           FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('删除')),
@@ -130,7 +130,6 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
                   child: EmptyState(
                     icon: Icons.queue_music_rounded,
                     title: '还没有歌单',
-                    description: '音乐服务器上的歌单会显示在这里，也可以现在新建一个。',
                   ),
                 )
               else

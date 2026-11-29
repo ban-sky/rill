@@ -8,6 +8,8 @@ import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 
+const bool kBetaBuild = true;
+
 class UpdateInfo {
   const UpdateInfo({
     required this.version,
@@ -37,7 +39,7 @@ class UpdateService extends ChangeNotifier {
 
   final http.Client _http;
 
-  String currentVersion = '1.2.1';
+  String currentVersion = '1.0.0';
   UpdateInfo? available;
   String? error;
   bool checking = false;

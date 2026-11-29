@@ -1,9 +1,9 @@
 #define MyAppName "溪音 Rill"
 #ifndef MyAppVersion
-  #define MyAppVersion "1.2.1"
+  #define MyAppVersion "1.0.0"
 #endif
 #ifndef MyAppBuild
-  #define MyAppBuild "3"
+  #define MyAppBuild "1"
 #endif
 #define MyAppPublisher "Rill"
 #define MyAppExeName "rill.exe"
@@ -12,7 +12,7 @@
 AppId={{7E8A1C2F-4B5D-4A9E-9C31-5F2D8B6A0E11}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
-AppVerName={#MyAppName} {#MyAppVersion}
+AppVerName={#MyAppName} Beta {#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 DefaultDirName={autopf}\Rill
 DefaultGroupName={#MyAppName}

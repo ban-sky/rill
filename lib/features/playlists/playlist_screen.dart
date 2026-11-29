@@ -51,7 +51,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('删除歌单'),
-        content: Text('确定删除「${playlist.name}」？歌曲本身不会被删除。'),
+        content: Text('确定删除「${playlist.name}」？'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('取消')),
           FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('删除')),

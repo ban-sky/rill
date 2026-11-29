@@ -53,7 +53,6 @@ class _FavoritesScreenState extends State<FavoritesScreen>
             const EmptyState(
               icon: Icons.favorite_border_rounded,
               title: '还没有喜欢的歌曲',
-              description: '在歌曲旁点一下爱心，它就会出现在这里。',
             )
           else
             Column(
@@ -114,7 +113,6 @@ class _FavoritesScreenState extends State<FavoritesScreen>
             const EmptyState(
               icon: Icons.album_outlined,
               title: '还没有收藏专辑',
-              description: '在专辑页面点爱心收藏。',
             )
           else
             GridView.builder(
@@ -153,7 +151,6 @@ class _FavoritesScreenState extends State<FavoritesScreen>
             const EmptyState(
               icon: Icons.person_outline_rounded,
               title: '还没有收藏艺人',
-              description: '艺人收藏将在后续版本开放。',
             )
           else
             ListView(

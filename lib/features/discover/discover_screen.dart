@@ -95,7 +95,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             child: EmptyState(
               icon: Icons.cloud_off_rounded,
               title: '暂时没有内容',
-              description: remote.error ?? '刷新服务器，或检查媒体库是否有音乐。',
+              description: remote.error ?? '暂无内容',
               action: OutlinedButton.icon(
                 onPressed: () => remote.refresh(includeSongs: true),
                 icon: const Icon(Icons.refresh_rounded, size: 18),
@@ -128,15 +128,6 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            _greeting(),
-                            style: TextStyle(
-                              color: colors.muted,
-                              fontSize: 13,
-                              letterSpacing: 0.2,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
                           Text(
                             '发现',
                             style: Theme.of(context)
@@ -323,14 +314,6 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
         ),
       ),
     );
-  }
-
-  String _greeting() {
-    final hour = DateTime.now().hour;
-    if (hour < 6) return '夜深了，听点安静的音乐';
-    if (hour < 12) return '早上好，今天想听什么';
-    if (hour < 18) return '下午好，给耳朵放个假';
-    return '晚上好，让音乐陪你一会儿';
   }
 }
 

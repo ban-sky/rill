@@ -14,7 +14,9 @@ import 'package:rill/state/player_controller.dart';
 import 'package:rill/state/remote_library_controller.dart';
 
 class LibraryScreen extends StatefulWidget {
-  const LibraryScreen({super.key});
+  const LibraryScreen({super.key, this.initialTab = 0});
+
+  final int initialTab;
 
   @override
   State<LibraryScreen> createState() => _LibraryScreenState();
@@ -22,7 +24,8 @@ class LibraryScreen extends StatefulWidget {
 
 class _LibraryScreenState extends State<LibraryScreen>
     with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 3, vsync: this);
+  late final TabController _tabs =
+      TabController(length: 3, vsync: this, initialIndex: widget.initialTab);
 
   @override
   void initState() {
@@ -151,7 +154,7 @@ class _SongsTab extends StatelessWidget {
       return EmptyState(
         icon: Icons.music_note_rounded,
         title: '还没有歌曲',
-        description: '服务器曲库可能是空的，或仍在加载。',
+        description: '暂无歌曲',
         action: OutlinedButton(
           onPressed: onRefresh,
           child: const Text('重新加载'),
@@ -228,7 +231,6 @@ class _AlbumsTab extends StatelessWidget {
       return const EmptyState(
         icon: Icons.album_outlined,
         title: '还没有专辑',
-        description: '连接服务器并刷新后，专辑会显示在这里。',
       );
     }
     final remote = context.watch<RemoteLibraryController>();
@@ -277,7 +279,6 @@ class _ArtistsTab extends StatelessWidget {
       return const EmptyState(
         icon: Icons.person_outline_rounded,
         title: '还没有艺人',
-        description: '服务器返回艺人列表后会显示在这里。',
       );
     }
     return ListView.builder(

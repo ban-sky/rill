@@ -6,11 +6,13 @@ class SettingsController extends ChangeNotifier {
 
   final SharedPreferences _prefs;
 
-  static const _kTheme = 'theme_mode';
+  static const _kTheme = 'theme_mode_beta';
   static const _kLrclib = 'lyrics_lrclib';
   static const _kNetEase = 'lyrics_netease';
   static const _kLyricsOvh = 'lyrics_ovh';
   static const _kVolume = 'player_volume';
+  static const _kCacheEnabled = 'stream_cache_enabled';
+  static const _kCacheLimit = 'stream_cache_limit_mb';
 
   static Future<SettingsController> load() async {
     final prefs = await SharedPreferences.getInstance();
@@ -18,13 +20,13 @@ class SettingsController extends ChangeNotifier {
   }
 
   ThemeMode get themeMode {
-    switch (_prefs.getString(_kTheme) ?? 'dark') {
-      case 'light':
-        return ThemeMode.light;
+    switch (_prefs.getString(_kTheme) ?? 'light') {
+      case 'dark':
+        return ThemeMode.dark;
       case 'system':
         return ThemeMode.system;
       default:
-        return ThemeMode.dark;
+        return ThemeMode.light;
     }
   }
 
@@ -55,6 +57,21 @@ class SettingsController extends ChangeNotifier {
 
   Future<void> setVolume(double value) async {
     await _prefs.setDouble(_kVolume, value.clamp(0.0, 1.0));
+    notifyListeners();
+  }
+
+  bool get streamCacheEnabled => _prefs.getBool(_kCacheEnabled) ?? true;
+
+  Future<void> setStreamCacheEnabled(bool value) async {
+    await _prefs.setBool(_kCacheEnabled, value);
+    notifyListeners();
+  }
+
+  int get streamCacheLimitMb => (_prefs.getInt(_kCacheLimit) ?? 1024)
+      .clamp(128, 8192);
+
+  Future<void> setStreamCacheLimitMb(int value) async {
+    await _prefs.setInt(_kCacheLimit, value.clamp(128, 8192));
     notifyListeners();
   }
 }

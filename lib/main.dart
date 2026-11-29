@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/platform.dart';
 import 'data/services/lyrics_service.dart';
+import 'data/services/stream_cache_service.dart';
 import 'data/services/update_service.dart';
 import 'features/shell/app_shell.dart';
 import 'state/player_controller.dart';
@@ -24,7 +25,12 @@ Future<void> main() async {
     final prefs = await SharedPreferences.getInstance();
     final remote = RemoteLibraryController(prefs);
     await remote.load();
-    final player = PlayerController(settings: settings, lyricsService: lyrics);
+    final cache = await StreamCacheService.create(settings);
+    final player = PlayerController(
+      settings: settings,
+      lyricsService: lyrics,
+      cache: cache,
+    );
     final updates = UpdateService();
 
     runApp(
@@ -32,6 +38,7 @@ Future<void> main() async {
         providers: [
           ChangeNotifierProvider.value(value: settings),
           Provider.value(value: lyrics),
+          ChangeNotifierProvider.value(value: cache),
           ChangeNotifierProvider.value(value: remote),
           ChangeNotifierProvider.value(value: player),
           ChangeNotifierProvider.value(value: updates),
@@ -52,7 +59,7 @@ class RillApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final mode = context.watch<SettingsController>().themeMode;
     return MaterialApp(
-      title: '溪音 Rill',
+      title: '溪音 Rill Beta',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),

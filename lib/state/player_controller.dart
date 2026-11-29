@@ -6,6 +6,7 @@ import 'package:media_kit/media_kit.dart' hide Track;
 import 'package:rill/data/models/lyrics.dart';
 import 'package:rill/data/models/track.dart';
 import 'package:rill/data/services/lyrics_service.dart';
+import 'package:rill/data/services/stream_cache_service.dart';
 import 'package:rill/state/settings_controller.dart';
 
 enum RepeatMode { off, all, one }
@@ -14,8 +15,10 @@ class PlayerController extends ChangeNotifier {
   PlayerController({
     required SettingsController settings,
     required LyricsService lyricsService,
+    required StreamCacheService cache,
   })  : _settings = settings,
-        _lyricsService = lyricsService {
+        _lyricsService = lyricsService,
+        _cache = cache {
     _player = Player();
     _subscriptions.addAll(<StreamSubscription<dynamic>>[
       _player.stream.playing.listen((value) {
@@ -48,6 +51,7 @@ class PlayerController extends ChangeNotifier {
 
   final SettingsController _settings;
   final LyricsService _lyricsService;
+  final StreamCacheService _cache;
   late final Player _player;
   final List<StreamSubscription<dynamic>> _subscriptions = [];
   final List<Track> _queue = [];
@@ -145,8 +149,9 @@ class PlayerController extends ChangeNotifier {
     _lyricsLoading = true;
     _notify();
 
-    final uri = track.playUri;
-    if (uri == null || uri.isEmpty) {
+    _cache.setActive(track.id);
+    final uri = await _cache.playbackUri(track);
+    if (uri.isEmpty) {
       _error = '这首歌没有可播放的地址';
       _lyricsLoading = false;
       _notify();
@@ -322,6 +327,7 @@ class PlayerController extends ChangeNotifier {
       if (_queue.isEmpty) {
         _current = null;
         _index = -1;
+        _cache.setActive(null);
         unawaited(_player.stop());
       } else {
         _index = index.clamp(0, _queue.length - 1);
@@ -353,6 +359,7 @@ class PlayerController extends ChangeNotifier {
     _queue.clear();
     _index = -1;
     _current = null;
+    _cache.setActive(null);
     _lyrics = null;
     _position = Duration.zero;
     _duration = Duration.zero;
@@ -372,6 +379,7 @@ class PlayerController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _cache.setActive(null);
     for (final subscription in _subscriptions) {
       subscription.cancel();
     }

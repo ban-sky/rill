@@ -2,14 +2,22 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/context_ext.dart';
+import '../../data/remote/remote_media.dart';
+import '../../data/remote/remote_server.dart';
 import '../../state/remote_library_controller.dart';
 import '../discover/discover_screen.dart';
+import '../downloads/downloads_screen.dart';
+import '../library/favorites_screen.dart';
 import '../library/library_screen.dart';
+import '../player/desktop_player_bar.dart';
 import '../player/mini_player.dart';
+import '../playlists/playlist_screen.dart';
 import '../playlists/playlists_screen.dart';
 import '../search/search_screen.dart';
 import '../servers/server_screen.dart';
 import '../settings/settings_screen.dart';
+
+enum _DeskSection { discover, library, playlists, favorites, downloads, search, settings }
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
@@ -20,8 +28,10 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   int _index = 0;
+  _DeskSection _section = _DeskSection.discover;
+  int _libraryTab = 0;
 
-  static const _pages = <Widget>[
+  static const _mobilePages = <Widget>[
     DiscoverScreen(),
     LibraryScreen(),
     PlaylistsScreen(),
@@ -43,20 +53,41 @@ class _AppShellState extends State<AppShell> {
     setState(() => _index = index);
   }
 
+  void _openDesk(_DeskSection section, {int? libraryTab}) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _section = section;
+      if (libraryTab != null) _libraryTab = libraryTab;
+    });
+  }
+
+  Widget _deskPage() {
+    return switch (_section) {
+      _DeskSection.discover => const DiscoverScreen(),
+      _DeskSection.library => LibraryScreen(
+          key: ValueKey('library-$_libraryTab'),
+          initialTab: _libraryTab,
+        ),
+      _DeskSection.playlists => const PlaylistsScreen(),
+      _DeskSection.favorites => const FavoritesScreen(),
+      _DeskSection.downloads => const DownloadsScreen(),
+      _DeskSection.search => const SearchScreen(),
+      _DeskSection.settings => const SettingsScreen(),
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.rill;
     final remote = context.watch<RemoteLibraryController>();
-    if (!remote.hasServers) {
-      return const _WelcomeScreen();
-    }
+    if (!remote.hasServers) return const _WelcomeScreen();
     final desktop = MediaQuery.sizeOf(context).width >= 920;
     if (!desktop) {
       return Scaffold(
         backgroundColor: colors.canvas,
         body: SafeArea(
           bottom: false,
-          child: IndexedStack(index: _index, children: _pages),
+          child: IndexedStack(index: _index, children: _mobilePages),
         ),
         bottomNavigationBar: Column(
           mainAxisSize: MainAxisSize.min,
@@ -87,90 +118,221 @@ class _AppShellState extends State<AppShell> {
     }
     return Scaffold(
       backgroundColor: colors.canvas,
-      body: Row(
-        children: [
-          SizedBox(
-            width: 222,
-            child: SafeArea(
-              right: false,
+      body: SafeArea(
+        child: Row(
+          children: [
+            SizedBox(
+              width: 232,
+              child: _Sidebar(
+                section: _section,
+                libraryTab: _libraryTab,
+                activeServer: remote.active,
+                playlists: remote.playlists,
+                songCount: remote.songs.length,
+                onOpen: _openDesk,
+              ),
+            ),
+            VerticalDivider(width: 1, color: colors.line),
+            Expanded(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 26),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 34,
-                          height: 34,
-                          decoration: BoxDecoration(
-                            color: colors.accent,
-                            borderRadius: BorderRadius.circular(11),
-                          ),
-                          child: Icon(Icons.graphic_eq_rounded, color: colors.onAccent, size: 20),
-                        ),
-                        const SizedBox(width: 10),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('溪音', style: TextStyle(color: colors.ink, fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: 1)),
-                            Text('RILL', style: TextStyle(color: colors.muted, fontSize: 8.5, letterSpacing: 2.2)),
-                          ],
-                        ),
-                      ],
-                    ),
+                  Expanded(child: _deskPage()),
+                  const DesktopPlayerBar(),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Sidebar extends StatelessWidget {
+  const _Sidebar({
+    required this.section,
+    required this.libraryTab,
+    required this.activeServer,
+    required this.playlists,
+    required this.songCount,
+    required this.onOpen,
+  });
+
+  final _DeskSection section;
+  final int libraryTab;
+  final RemoteServer? activeServer;
+  final List<RemotePlaylist> playlists;
+  final int songCount;
+  final void Function(_DeskSection, {int? libraryTab}) onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.rill;
+    return Container(
+      color: colors.surface,
+      padding: const EdgeInsets.fromLTRB(14, 18, 14, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Row(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: colors.accent,
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  for (var index = 0; index < _items.length; index++)
-                    _RailItem(
-                      item: _items[index],
-                      selected: _index == index,
-                      onTap: () => _select(index),
-                    ),
-                  const Spacer(),
-                  if (remote.active != null)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                      child: InkWell(
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(builder: (_) => const ServersScreen()),
+                  child: Icon(Icons.graphic_eq_rounded, color: colors.onAccent, size: 19),
+                ),
+                const SizedBox(width: 10),
+                Text('溪音',
+                    style: TextStyle(
+                        color: colors.ink, fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: 1)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          InkWell(
+            onTap: () => onOpen(_DeskSection.search),
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              height: 38,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: colors.surfaceAlt,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.search_rounded, size: 18, color: colors.muted),
+                  const SizedBox(width: 8),
+                  Text('搜索...', style: TextStyle(color: colors.muted, fontSize: 12.5)),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+          _SideItem(
+            icon: Icons.explore_outlined,
+            selectedIcon: Icons.explore_rounded,
+            label: '发现',
+            selected: section == _DeskSection.discover,
+            onTap: () => onOpen(_DeskSection.discover),
+          ),
+          const SizedBox(height: 18),
+          _SectionLabel('资料库'),
+          _SideItem(
+            icon: Icons.music_note_outlined,
+            label: '歌曲',
+            selected: section == _DeskSection.library && libraryTab == 0,
+            onTap: () => onOpen(_DeskSection.library, libraryTab: 0),
+          ),
+          _SideItem(
+            icon: Icons.album_outlined,
+            label: '专辑',
+            selected: section == _DeskSection.library && libraryTab == 1,
+            onTap: () => onOpen(_DeskSection.library, libraryTab: 1),
+          ),
+          _SideItem(
+            icon: Icons.person_outline_rounded,
+            label: '艺人',
+            selected: section == _DeskSection.library && libraryTab == 2,
+            onTap: () => onOpen(_DeskSection.library, libraryTab: 2),
+          ),
+          const SizedBox(height: 16),
+          _SectionLabel('个人'),
+          _SideItem(
+            icon: Icons.favorite_border_rounded,
+            selectedIcon: Icons.favorite_rounded,
+            label: '我的收藏',
+            selected: section == _DeskSection.favorites,
+            onTap: () => onOpen(_DeskSection.favorites),
+          ),
+          _SideItem(
+            icon: Icons.download_done_outlined,
+            label: '下载管理',
+            selected: section == _DeskSection.downloads,
+            onTap: () => onOpen(_DeskSection.downloads),
+          ),
+          _SideItem(
+            icon: Icons.queue_music_outlined,
+            label: '我的歌单',
+            selected: section == _DeskSection.playlists,
+            onTap: () => onOpen(_DeskSection.playlists),
+          ),
+          if (playlists.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(left: 12, top: 2),
+              child: Column(
+                children: [
+                  for (final playlist in playlists.take(3))
+                    InkWell(
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => PlaylistScreen(playlistId: playlist.id),
                         ),
-                        borderRadius: BorderRadius.circular(12),
-                        child: Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: colors.surface,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: colors.line),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(Icons.dns_rounded, size: 15, color: colors.accent),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  remote.active!.name,
+                      ),
+                      borderRadius: BorderRadius.circular(8),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                        child: Row(
+                          children: [
+                            Icon(Icons.album_rounded, size: 14, color: colors.muted),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(playlist.name,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(color: colors.muted, fontSize: 11),
-                                ),
-                              ),
-                              Icon(Icons.unfold_more_rounded, size: 14, color: colors.muted),
-                            ],
-                          ),
+                                  style: TextStyle(color: colors.muted, fontSize: 11.5)),
+                            ),
+                          ],
                         ),
                       ),
                     ),
                 ],
               ),
             ),
-          ),
-          VerticalDivider(width: 1, color: colors.line),
-          Expanded(
-            child: Column(
-              children: [
-                Expanded(child: IndexedStack(index: _index, children: _pages)),
-                const MiniPlayer(),
-              ],
+          const Spacer(),
+          InkWell(
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const ServersScreen()),
+            ),
+            borderRadius: BorderRadius.circular(10),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+              child: Row(
+                children: [
+                  Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(color: colors.accentSoft, shape: BoxShape.circle),
+                    child: Icon(Icons.dns_rounded, size: 14, color: colors.accent),
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(activeServer?.name ?? '未连接',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: colors.ink, fontSize: 11.5, fontWeight: FontWeight.w600)),
+                        Text('$songCount 首歌曲',
+                            style: TextStyle(color: colors.muted, fontSize: 10)),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    tooltip: '设置',
+                    onPressed: () => onOpen(_DeskSection.settings),
+                    icon: Icon(Icons.settings_outlined, size: 18, color: colors.muted),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -179,10 +341,32 @@ class _AppShellState extends State<AppShell> {
   }
 }
 
-class _RailItem extends StatelessWidget {
-  const _RailItem({required this.item, required this.selected, required this.onTap});
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.text);
+  final String text;
 
-  final _NavItem item;
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
+      child: Text(text,
+          style: TextStyle(color: context.rill.muted, fontSize: 10.5, fontWeight: FontWeight.w600, letterSpacing: 0.6)),
+    );
+  }
+}
+
+class _SideItem extends StatelessWidget {
+  const _SideItem({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.selectedIcon,
+  });
+
+  final IconData icon;
+  final IconData? selectedIcon;
+  final String label;
   final bool selected;
   final VoidCallback onTap;
 
@@ -190,24 +374,25 @@ class _RailItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.rill;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+      padding: const EdgeInsets.symmetric(vertical: 1),
       child: Material(
         color: selected ? colors.accentSoft : Colors.transparent,
-        borderRadius: BorderRadius.circular(11),
+        borderRadius: BorderRadius.circular(9),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(11),
+          borderRadius: BorderRadius.circular(9),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7.5),
             child: Row(
               children: [
-                Icon(selected ? item.selectedIcon : item.icon, size: 19, color: selected ? colors.accent : colors.muted),
-                const SizedBox(width: 11),
+                Icon(selected ? (selectedIcon ?? icon) : icon,
+                    size: 17, color: selected ? colors.accent : colors.muted),
+                const SizedBox(width: 10),
                 Text(
-                  item.label,
+                  label,
                   style: TextStyle(
-                    color: selected ? colors.ink : colors.muted,
-                    fontSize: 13,
+                    color: selected ? colors.accent : colors.muted,
+                    fontSize: 12.5,
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                   ),
                 ),
@@ -234,91 +419,39 @@ class _WelcomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.rill;
-    final size = MediaQuery.sizeOf(context);
     return Scaffold(
       backgroundColor: colors.canvas,
-      body: Stack(
-        children: [
-          Positioned(
-            top: -160,
-            right: -120,
-            child: Container(
-              width: 420,
-              height: 420,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(colors: [colors.accent.withValues(alpha: 0.22), colors.canvas.withValues(alpha: 0)]),
-              ),
-            ),
-          ),
-          Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(28),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 460),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 58,
-                      height: 58,
-                      decoration: BoxDecoration(color: colors.accent, borderRadius: BorderRadius.circular(18)),
-                      child: Icon(Icons.graphic_eq_rounded, color: colors.onAccent, size: 32),
-                    ),
-                    const SizedBox(height: 26),
-                    Text('溪音 Rill', style: TextStyle(color: colors.ink, fontSize: size.width > 700 ? 42 : 34, fontWeight: FontWeight.w700, letterSpacing: 1)),
-                    const SizedBox(height: 10),
-                    Text(
-                      '连接你的音乐服务器，安静地听。',
-                      style: TextStyle(color: colors.muted, fontSize: 15, height: 1.6),
-                    ),
-                    const SizedBox(height: 28),
-                    const _WelcomePoint(icon: Icons.dns_outlined, text: 'Navidrome、Airsonic、Subsonic'),
-                    const _WelcomePoint(icon: Icons.lyrics_outlined, text: '逐行滚动的歌词'),
-                    const _WelcomePoint(icon: Icons.queue_music_rounded, text: '歌单、收藏与完整曲库'),
-                    const SizedBox(height: 30),
-                    FilledButton.icon(
-                      onPressed: () => showAddServerDialog(context),
-                      icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                      label: const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                        child: Text('连接媒体服务器'),
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    Text(
-                      'Rill 不扫描本地文件，也不存储音乐；只作为你的媒体服务器客户端。',
-                      style: TextStyle(color: colors.muted, fontSize: 11, height: 1.6),
-                    ),
-                  ],
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 58,
+                  height: 58,
+                  decoration: BoxDecoration(color: colors.accent, borderRadius: BorderRadius.circular(18)),
+                  child: Icon(Icons.graphic_eq_rounded, color: colors.onAccent, size: 32),
                 ),
-              ),
+                const SizedBox(height: 24),
+                Text('溪音 Rill Beta',
+                    style: TextStyle(color: colors.ink, fontSize: 34, fontWeight: FontWeight.w700, letterSpacing: 1)),
+                const SizedBox(height: 26),
+                FilledButton.icon(
+                  onPressed: () => showAddServerDialog(context),
+                  icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                  label: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                    child: Text('连接媒体服务器'),
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _WelcomePoint extends StatelessWidget {
-  const _WelcomePoint({required this.icon, required this.text});
-
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.rill;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        children: [
-          Icon(icon, size: 17, color: colors.accent),
-          const SizedBox(width: 10),
-          Text(text, style: TextStyle(color: colors.muted, fontSize: 13)),
-        ],
+        ),
       ),
     );
   }

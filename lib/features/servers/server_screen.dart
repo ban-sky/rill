@@ -39,11 +39,6 @@ class ServersScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(18, 10, 18, 40),
         children: [
-          Text(
-            '支持 Navidrome、Airsonic 和其他 Subsonic 兼容服务器。',
-            style: TextStyle(color: colors.muted, fontSize: 12, height: 1.55),
-          ),
-          const SizedBox(height: 16),
           for (final server in remote.servers)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
@@ -77,7 +72,7 @@ class ServersScreen extends StatelessWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('移除服务器'),
-        content: Text('从 Rill 中移除「${server.name}」？不会影响服务器上的数据。'),
+        content: Text('从 Rill 中移除「${server.name}」？'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('取消')),
           FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('移除')),
@@ -216,11 +211,6 @@ class _AddServerDialogState extends State<_AddServerDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '填写 Subsonic API 地址和账号，连接后只读取服务器上的音乐。',
-                  style: TextStyle(color: colors.muted, fontSize: 12, height: 1.5),
-                ),
-                const SizedBox(height: 16),
                 TextFormField(
                   controller: _url,
                   autofillHints: const [AutofillHints.url],

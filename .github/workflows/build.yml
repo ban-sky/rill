@@ -154,11 +154,34 @@ jobs:
           jq -n --rawfile body /tmp/android-comment.md '{body:$body}' \
             | gh api -X POST "repos/${{ github.repository }}/commits/${{ github.sha }}/comments" --input -
 
-      - name: Rename APK
+      - name: Sign APK (v1 + v2 + v3)
+        shell: bash
         run: |
+          set -euo pipefail
+          if [ -f android/key.properties ]; then
+            KS=$(sed -n 's/^storeFile=//p' android/key.properties)
+            STOREPASS=$(sed -n 's/^storePassword=//p' android/key.properties)
+            ALIAS=$(sed -n 's/^keyAlias=//p' android/key.properties)
+            KEYPASS=$(sed -n 's/^keyPassword=//p' android/key.properties)
+          else
+            KS="$HOME/.android/debug.keystore"
+            STOREPASS="android"
+            ALIAS="androiddebugkey"
+            KEYPASS="android"
+          fi
+          BT=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
           mkdir -p dist
-          cp build/app/outputs/flutter-apk/app-release.apk \
-            "dist/Rill-${APP_VERSION}-android.apk"
+          OUT="dist/Rill-${APP_VERSION}-android.apk"
+          rm -f "$OUT"
+          "$BT/apksigner" sign \
+            --ks "$KS" --ks-pass "pass:$STOREPASS" \
+            --key-pass "pass:$KEYPASS" --ks-key-alias "$ALIAS" \
+            --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+            --out "$OUT" build/app/outputs/flutter-apk/app-release.apk
+          "$BT/apksigner" verify --verbose "$OUT" | tee apk-signature.txt
+          grep -q "v1 scheme (JAR signing): true" apk-signature.txt
+          grep -q "v2 scheme (APK Signature Scheme v2): true" apk-signature.txt
+          grep -q "v3 scheme (APK Signature Scheme v3): true" apk-signature.txt
 
       - uses: actions/upload-artifact@v4
         with:
@@ -188,6 +211,15 @@ jobs:
           fi
           echo "version=$V" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+      - name: Remove pre-beta releases
+        if: steps.release.outputs.version == '1.0.0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for tag in v1.0.0 v1.1.0 v1.2.0 v1.2.1; do
+            gh release delete "$tag" --cleanup-tag -y || true
+          done
+
       - name: Collect artifacts
         shell: bash
         run: |
@@ -203,6 +235,6 @@ jobs:
         with:
           tag_name: ${{ steps.release.outputs.tag }}
           target_commitish: ${{ github.sha }}
-          name: 溪音 Rill ${{ steps.release.outputs.tag }}
+          name: 溪音 Rill ${{ steps.release.outputs.tag }} Beta
           files: release/*
           generate_release_notes: true

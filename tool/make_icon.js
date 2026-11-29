@@ -62,7 +62,7 @@ function encodePNG(rgba, w, h) {
 
 function render(background, barsScale) {
   const out = Buffer.alloc(size * size * 4);
-  const moss = [79, 107, 93];
+  const moss = [47, 107, 255];
   const cream = [243, 240, 231];
   const bars = [
     [320, 170, 46], [448, 290, 46], [576, 400, 46], [704, 290, 46], [832, 170, 46],

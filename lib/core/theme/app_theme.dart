@@ -32,29 +32,29 @@ class RillColors extends ThemeExtension<RillColors> {
       Theme.of(context).extension<RillColors>() ?? RillColors.light;
 
   static const light = RillColors(
-    canvas: Color(0xFFF4F2EC),
-    surface: Color(0xFFFBFAF6),
-    surfaceAlt: Color(0xFFECE9E1),
-    ink: Color(0xFF22221E),
-    muted: Color(0xFF757269),
-    line: Color(0xFFE1DED4),
-    accent: Color(0xFF566F5F),
-    accentSoft: Color(0xFFDCE6DD),
-    onAccent: Color(0xFFFAFBF7),
-    danger: Color(0xFF9A4F46),
+    canvas: Color(0xFFF5F6F8),
+    surface: Color(0xFFFFFFFF),
+    surfaceAlt: Color(0xFFEFF1F4),
+    ink: Color(0xFF202124),
+    muted: Color(0xFF777B82),
+    line: Color(0xFFE4E6EA),
+    accent: Color(0xFF2F6BFF),
+    accentSoft: Color(0xFFE8EEFF),
+    onAccent: Color(0xFFFFFFFF),
+    danger: Color(0xFFD84B4B),
   );
 
   static const dark = RillColors(
-    canvas: Color(0xFF111211),
-    surface: Color(0xFF191A18),
-    surfaceAlt: Color(0xFF21221E),
-    ink: Color(0xFFEFEEE8),
-    muted: Color(0xFF96948A),
-    line: Color(0xFF2A2B26),
-    accent: Color(0xFFA3C0AC),
-    accentSoft: Color(0xFF293630),
-    onAccent: Color(0xFF0F1D15),
-    danger: Color(0xFFD9958A),
+    canvas: Color(0xFF111214),
+    surface: Color(0xFF181A1D),
+    surfaceAlt: Color(0xFF22252A),
+    ink: Color(0xFFF2F3F5),
+    muted: Color(0xFF9AA0A8),
+    line: Color(0xFF2B2E33),
+    accent: Color(0xFF6C95FF),
+    accentSoft: Color(0xFF1E2B4A),
+    onAccent: Color(0xFFFFFFFF),
+    danger: Color(0xFFF08A8A),
   );
 
   @override

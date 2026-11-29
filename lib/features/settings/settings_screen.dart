@@ -3,10 +3,13 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/context_ext.dart';
+import '../../core/utils/format.dart';
+import '../../data/services/stream_cache_service.dart';
 import '../../data/services/update_service.dart';
 import '../../state/remote_library_controller.dart';
 import '../../state/settings_controller.dart';
 import '../common/widgets.dart';
+import '../downloads/downloads_screen.dart';
 import '../servers/server_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -24,16 +27,15 @@ class SettingsScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(22, 18, 22, 140),
           children: [
-            const PageHeader(title: '设置', subtitle: '把听歌这件事，留得干净一点'),
+            const PageHeader(title: '设置'),
             const SizedBox(height: 22),
             _Section(
               title: '媒体服务器',
-              subtitle: '只连接你自己的音乐服务器',
               child: remote.active == null
                   ? Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('还没有连接服务器。支持 Navidrome、Airsonic 和其他 Subsonic 兼容服务。', style: TextStyle(color: colors.muted, height: 1.5)),
+                        Text('连接 Navidrome、Airsonic 或 Subsonic。', style: TextStyle(color: colors.muted)),
                         const SizedBox(height: 14),
                         FilledButton.icon(
                           onPressed: () => showAddServerDialog(context),
@@ -80,26 +82,23 @@ class SettingsScreen extends StatelessWidget {
                 onSelectionChanged: (value) => settings.setThemeMode(value.first),
               ),
             ),
+            const _CacheSection(),
             _Section(
               title: '歌词',
-              subtitle: '按顺序尝试可用的歌词来源',
               child: Column(
                 children: [
                   _SwitchRow(
                     title: 'LRCLIB',
-                    subtitle: '开放歌词库，优先使用逐行同步歌词',
                     value: settings.lyricsLrclib,
                     onChanged: (value) => settings.setLyricsProvider('lrclib', value),
                   ),
                   _SwitchRow(
                     title: '网易云音乐',
-                    subtitle: '中文曲库覆盖较好，包含翻译歌词',
                     value: settings.lyricsNetEase,
                     onChanged: (value) => settings.setLyricsProvider('netease', value),
                   ),
                   _SwitchRow(
                     title: 'lyrics.ovh',
-                    subtitle: '最后的纯文本兜底来源',
                     value: settings.lyricsOvh,
                     onChanged: (value) => settings.setLyricsProvider('ovh', value),
                   ),
@@ -124,9 +123,9 @@ class SettingsScreen extends StatelessWidget {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('溪音 Rill', style: TextStyle(color: colors.ink, fontWeight: FontWeight.w700, fontSize: 15)),
+                          Text('溪音 Rill Beta', style: TextStyle(color: colors.ink, fontWeight: FontWeight.w700, fontSize: 15)),
                           const SizedBox(height: 2),
-                          Text('连接你的音乐，安静地听', style: TextStyle(color: colors.muted, fontSize: 12)),
+                          Text('v${context.watch<UpdateService>().currentVersion}', style: TextStyle(color: colors.muted, fontSize: 12)),
                         ],
                       ),
                     ],
@@ -216,13 +215,12 @@ class _UpdateSection extends StatelessWidget {
     final info = updates.available;
     return _Section(
       title: '软件更新',
-      subtitle: '从 GitHub Releases 获取最新版本',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Text('当前版本 ${updates.currentVersion}', style: TextStyle(color: colors.muted, fontSize: 12)),
+              Text('当前版本 ${updates.currentVersion} Beta', style: TextStyle(color: colors.muted, fontSize: 12)),
               const Spacer(),
               TextButton.icon(
                 onPressed: updates.checking ? null : () => updates.check(),
@@ -275,11 +273,108 @@ class _UpdateSection extends StatelessWidget {
   }
 }
 
+class _CacheSection extends StatelessWidget {
+  const _CacheSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<SettingsController>();
+    final cache = context.watch<StreamCacheService>();
+    final colors = context.rill;
+    const limits = [512, 1024, 2048, 4096, 8192];
+    final current = limits.contains(settings.streamCacheLimitMb)
+        ? settings.streamCacheLimitMb
+        : 1024;
+    return _Section(
+      title: '播放与缓存',
+      child: Column(
+        children: [
+          SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            title: Text('边听边存', style: TextStyle(color: colors.ink, fontSize: 14)),
+            value: settings.streamCacheEnabled,
+            onChanged: settings.setStreamCacheEnabled,
+          ),
+          Row(
+            children: [
+              Text('缓存上限', style: TextStyle(color: colors.ink, fontSize: 14)),
+              const Spacer(),
+              DropdownButton<int>(
+                value: current,
+                underline: const SizedBox.shrink(),
+                items: [
+                  for (final mb in limits)
+                    DropdownMenuItem(value: mb, child: Text('$mb MB')),
+                ],
+                onChanged: (value) {
+                  if (value != null) settings.setStreamCacheLimitMb(value);
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: LinearProgressIndicator(
+              value: cache.usageRatio,
+              minHeight: 6,
+              backgroundColor: colors.surfaceAlt,
+            ),
+          ),
+          const SizedBox(height: 7),
+          Row(
+            children: [
+              Text(
+                '${formatBytes(cache.usageBytes)} / ${cache.limitMb} MB',
+                style: TextStyle(color: colors.muted, fontSize: 11.5),
+              ),
+              const Spacer(),
+              TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => Scaffold(
+                      appBar: AppBar(title: const Text('下载管理')),
+                      body: const DownloadsScreen(),
+                    ),
+                  ),
+                ),
+                child: const Text('管理'),
+              ),
+              TextButton(
+                onPressed: () async {
+                  final confirmed = await showDialog<bool>(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      title: const Text('清空缓存'),
+                      content: const Text('删除全部已缓存的歌曲？'),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context, false),
+                          child: const Text('取消'),
+                        ),
+                        FilledButton(
+                          onPressed: () => Navigator.pop(context, true),
+                          child: const Text('清空'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (confirmed == true) await cache.clear();
+                },
+                child: const Text('清空'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Section extends StatelessWidget {
-  const _Section({required this.title, this.subtitle, required this.child});
+  const _Section({required this.title, required this.child});
 
   final String title;
-  final String? subtitle;
   final Widget child;
 
   @override
@@ -299,10 +394,6 @@ class _Section extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(title, style: TextStyle(color: colors.ink, fontSize: 16, fontWeight: FontWeight.w700)),
-            if (subtitle != null) ...[
-              const SizedBox(height: 3),
-              Text(subtitle!, style: TextStyle(color: colors.muted, fontSize: 12)),
-            ],
             const SizedBox(height: 14),
             child,
           ],
@@ -313,10 +404,9 @@ class _Section extends StatelessWidget {
 }
 
 class _SwitchRow extends StatelessWidget {
-  const _SwitchRow({required this.title, required this.subtitle, required this.value, required this.onChanged});
+  const _SwitchRow({required this.title, required this.value, required this.onChanged});
 
   final String title;
-  final String subtitle;
   final bool value;
   final ValueChanged<bool> onChanged;
 
@@ -328,7 +418,6 @@ class _SwitchRow extends StatelessWidget {
       child: SwitchListTile.adaptive(
         contentPadding: EdgeInsets.zero,
         title: Text(title, style: TextStyle(color: colors.ink, fontSize: 14)),
-        subtitle: Text(subtitle, style: TextStyle(color: colors.muted, fontSize: 11.5)),
         value: value,
         onChanged: onChanged,
       ),
