@@ -294,6 +294,11 @@ class SubsonicClient {
     await _get(starred ? 'star' : 'unstar', {'albumId': album.id});
   }
 
+  Future<void> setArtistStar(RemoteArtist artist,
+      {required bool starred}) async {
+    await _get(starred ? 'star' : 'unstar', {'artistId': artist.id});
+  }
+
   Future<Map<String, dynamic>> _get(
     String method, [
     Map<String, dynamic>? params,

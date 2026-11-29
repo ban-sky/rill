@@ -85,6 +85,10 @@ class RemoteLibraryController extends ChangeNotifier {
     return _starredAlbums.any((item) => item.id == album.id);
   }
 
+  bool isArtistStarred(RemoteArtist artist) {
+    return _starredArtists.any((item) => item.id == artist.id);
+  }
+
   Future<void> load() async {
     final raw = _prefs.getString(_serversKey);
     if (raw != null) {
@@ -204,6 +208,7 @@ class RemoteLibraryController extends ChangeNotifier {
     final api = client;
     if (api == null) return;
     if (_songs.isNotEmpty && !force) return;
+    if (_songsLoading && !force) return;
     final generation = ++_songsGeneration;
     _songsLoading = true;
     notifyListeners();
@@ -380,6 +385,31 @@ class RemoteLibraryController extends ChangeNotifier {
               ? item.copyWith(starred: !next)
               : item)
           .toList();
+      notifyListeners();
+      rethrow;
+    }
+  }
+
+  Future<void> toggleArtistStar(RemoteArtist artist) async {
+    final api = client;
+    if (api == null) throw const SubsonicException(0, '还没有连接媒体服务器');
+    final next = !isArtistStarred(artist);
+    if (next) {
+      _starredArtists = [..._starredArtists, artist];
+    } else {
+      _starredArtists =
+          _starredArtists.where((item) => item.id != artist.id).toList();
+    }
+    notifyListeners();
+    try {
+      await api.setArtistStar(artist, starred: next);
+    } catch (_) {
+      if (next) {
+        _starredArtists =
+            _starredArtists.where((item) => item.id != artist.id).toList();
+      } else {
+        _starredArtists = [..._starredArtists, artist];
+      }
       notifyListeners();
       rethrow;
     }

@@ -256,14 +256,34 @@ class _ArtistBody extends StatelessWidget {
                                   label: const Text('播放全部'),
                                 ),
                                 IconButton.outlined(
-                                  tooltip: '收藏艺人',
-                                  onPressed: () => showRillSnack(
-                                    context,
-                                    '艺人收藏将在后续版本开放',
-                                  ),
-                                  icon: const Icon(
-                                    Icons.favorite_border_rounded,
+                                  tooltip: remote.isArtistStarred(artist)
+                                      ? '取消收藏'
+                                      : '收藏艺人',
+                                  onPressed: () async {
+                                    try {
+                                      await remote.toggleArtistStar(artist);
+                                      if (context.mounted) {
+                                        showRillSnack(
+                                          context,
+                                          remote.isArtistStarred(artist)
+                                              ? '已收藏 ${artist.name}'
+                                              : '已取消收藏',
+                                        );
+                                      }
+                                    } catch (error) {
+                                      if (context.mounted) {
+                                        showRillSnack(context, '操作失败：$error');
+                                      }
+                                    }
+                                  },
+                                  icon: Icon(
+                                    remote.isArtistStarred(artist)
+                                        ? Icons.favorite_rounded
+                                        : Icons.favorite_border_rounded,
                                     size: 19,
+                                    color: remote.isArtistStarred(artist)
+                                        ? colors.danger
+                                        : null,
                                   ),
                                 ),
                               ],

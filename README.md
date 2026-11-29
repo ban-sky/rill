@@ -2,7 +2,7 @@
 
 一款只连接音乐媒体服务器的安静播放器，面向 **Windows** 与 **Android**。连接 Navidrome、Airsonic 或任意兼容 Subsonic API 的服务器后，在深色沉浸界面里浏览曲库、整理歌单、收藏歌曲，并跟着歌词听完一首歌。
 
-> 当前版本：`1.2.0` · Flutter 3.50.1 · MIT License
+> 当前版本：`1.2.1` · Flutter 3.50.1 · MIT License
 
 ## 这是什么
 
@@ -72,7 +72,7 @@ flutter build apk --release
 Windows 安装包使用 Inno Setup 6：
 
 ```bash
-iscc /DMyAppVersion=1.2.0 /DMyAppBuild=3 installer/rill.iss
+iscc /DMyAppVersion=1.2.1 /DMyAppBuild=4 installer/rill.iss
 ```
 
 安装脚本只包含简体中文（`installer/ChineseSimplified.isl`），输出到 `installer/Output/`。
