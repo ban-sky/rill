@@ -134,9 +134,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           desc=$(grep -a -E 'FAILURE:|What went wrong|error:|Could not|Execution failed' android-build.log | tail -n 1 | cut -c1-130) || true
-          [ -n "$desc" ] || desc="Android build failed; see Actions log"
+          [ -n "$desc" ] || desc="Android build failed; see commit comment"
           gh api -X POST "repos/${{ github.repository }}/statuses/${{ github.sha }}" \
             -f state=failure -f context=android-build -f description="$desc"
+          {
+            echo "Android build failed on \`${{ github.sha }}\`."
+            echo
+            echo '```'
+            tail -n 120 android-build.log
+            echo '```'
+          } > /tmp/android-comment.md
+          jq -n --rawfile body /tmp/android-comment.md '{body:$body}' \
+            | gh api -X POST "repos/${{ github.repository }}/commits/${{ github.sha }}/comments" --input -
 
       - name: Rename APK
         run: |
