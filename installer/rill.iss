@@ -1,9 +1,9 @@
 #define MyAppName "溪音 Rill"
 #ifndef MyAppVersion
-  #define MyAppVersion "1.0.0"
+  #define MyAppVersion "1.1.0"
 #endif
 #ifndef MyAppBuild
-  #define MyAppBuild "1"
+  #define MyAppBuild "2"
 #endif
 #define MyAppPublisher "Rill"
 #define MyAppExeName "rill.exe"
@@ -32,7 +32,7 @@ VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription={#MyAppName} music player installer
 
 [Languages]
-Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "chs"; MessagesFile: "ChineseSimplified.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked

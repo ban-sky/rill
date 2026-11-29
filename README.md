@@ -2,7 +2,7 @@
 
 一款安静、简约的本地音乐流媒体播放器，面向 **Windows** 与 **Android**。它把本机音乐整理成曲库，提供同步歌词、在线发现和局域网 Subsonic 串流，界面采用低饱和的暖纸色与苔绿色。
 
-> 当前版本：`1.0.0` · Flutter 3.50.1 · MIT License
+> 当前版本：`1.1.0` · Flutter 3.50.1 · MIT License
 
 ## 功能
 
@@ -11,6 +11,8 @@
 - **同步歌词**：内嵌歌词与同名 `.lrc` 优先，随后依次尝试 LRCLIB、网易云音乐、lyrics.ovh；支持翻译行合并、逐行高亮、点击歌词跳转。
 - **在线发现**：Audius、iTunes Search（30 秒试听）、Internet Archive、Jamendo（需自行配置免费 Client ID）。只接入公开、允许试听或公共领域的内容。
 - **局域网串流**：内置 Subsonic 兼容服务，默认端口 `4533`，可在设置中查看地址与二维码，供 Symfonium、Feishin、Subtracks 等客户端使用。
+- **连接 Navidrome**：在「服务器」页添加 Navidrome、Airsonic、Subsonic 等兼容服务，浏览远程专辑、搜索歌曲并直接串流；支持 HTTP 局域网地址与令牌认证。
+- **软件内更新**：从 GitHub Releases 检查新版本，Windows 下载新的安装程序，Android 下载 APK 并调起系统安装器。
 - **响应式界面**：桌面端侧栏 + 内容区，移动端底部导航 + 迷你播放器；完整播放页在宽屏并列展示封面与歌词。
 - **明暗主题**：暖纸色 / 深墨色两套配色，跟随系统或手动切换。
 
@@ -22,7 +24,7 @@
 
 发布产物由 GitHub Actions 生成，统一发布在 [Releases](https://github.com/ban-sky/rill/releases/latest)：
 
-- Windows：`Rill-<version>-windows-x64-setup.exe`（Inno Setup 安装包）
+- Windows：`Rill-<version>-windows-x64-setup.exe`（Inno Setup 安装包，简体中文向导）
 - Windows 便携版：`Rill-<version>-windows-x64-portable.zip`（解压后运行 `rill.exe`）
 - Android：`Rill-<version>-android.apk`
 
@@ -56,7 +58,7 @@ Windows 安装包：
 & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\rill.iss
 ```
 
-输出在 `installer/Output/`。
+输出在 `installer/Output/`。安装向导使用随仓库附带的 `installer/ChineseSimplified.isl`，不需要额外安装中文语言包。
 
 ### 应用图标
 
@@ -104,6 +106,12 @@ keyPassword=...
 - 歌词和在线搜索会把你输入的歌曲信息发送到对应公共服务；不会上传本地音频文件。
 - 内置 Subsonic 服务仅在局域网监听，请使用设置页生成的高强度密码，不要在公网直接暴露端口。
 
+## 连接外部媒体服务器（v1.1）
+
+在「服务器」页填写 Navidrome / Airsonic / Subsonic 的根地址、用户名和密码即可连接。客户端使用 Subsonic JSON API 与令牌认证（不发送明文密码），支持浏览最新专辑、专辑详情、搜索和流式播放。
+
+> 目前只支持 HTTP(S) 服务器地址。Android 已允许局域网明文 HTTP；如果服务在公网，建议使用 HTTPS。
+
 ## Subsonic 兼容性
 
 服务实现了常用只读与收藏接口，包括 `ping`、`getMusicFolders`、`getIndexes`、`getArtists`、`getArtist`、`getAlbum`、`getSong`、`getAlbumList2`、`getRandomSongs`、`search3`、`getStarred2`、`star`/`unstar`、`scrobble`、`getLyrics`、`getLyricsBySongId`、`stream`、`download`、`getCoverArt`、`getMusicDirectory`、`getScanStatus`、`startScan`。播放列表、电台、播客等接口返回空占位。
@@ -139,6 +147,8 @@ curl "http://127.0.0.1:4533/rest/ping.view?u=rill&p=你的密码&v=1.16.1&c=Rill
 ## 已知限制
 
 - Android 暂未接入 `audio_service` 后台播放通知与锁屏控制；长时间后台播放可能被系统回收。
+- 自动更新未做代码签名校验；Windows 安装包未签名，SmartScreen 仍可能提示。Android 首次安装需要允许「安装未知应用」。
+- 从 1.0.0 升级到 1.1.0 时，早期 CI 使用的 Android 调试签名已变化，系统可能提示“应用未安装”。遇到时请卸载旧版后安装 1.1.0（会清除本机设置）。1.1.0 起 CI 会缓存同一个调试签名，之后的版本可直接覆盖安装。
 - 内置服务不做音频转码，客户端需支持源文件格式。
 - 不包含 iOS/macOS/Linux 发布配置。
 - 首次扫描大曲库需要时间，扫描过程可取消。
@@ -149,9 +159,11 @@ curl "http://127.0.0.1:4533/rest/ping.view?u=rill&p=你的密码&v=1.16.1&c=Rill
 lib/
   core/          主题、格式化、LRC 解析、平台工具
   data/          模型、扫描器、缓存、歌词与在线音乐服务
+  data/remote/   Navidrome / Subsonic 客户端
+  data/services/ 歌词、在线音乐、更新检查
   server/        Subsonic 服务与适配层
-  state/         设置、曲库、播放器控制器
-  features/      首页、曲库、专辑/艺人、在线、播放器、设置、外壳
+  state/         设置、曲库、播放器、远程曲库控制器
+  features/      首页、曲库、服务器、专辑/艺人、在线、播放器、设置、外壳
 test/            纯 Dart 单元测试
 installer/       Inno Setup 脚本
 tool/            图标生成脚本

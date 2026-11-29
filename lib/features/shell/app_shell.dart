@@ -5,6 +5,7 @@ import 'package:rill/features/home/home_screen.dart';
 import 'package:rill/features/library/library_screen.dart';
 import 'package:rill/features/online/online_screen.dart';
 import 'package:rill/features/player/mini_player.dart';
+import 'package:rill/features/servers/servers_screen.dart';
 import 'package:rill/features/settings/settings_screen.dart';
 import 'package:rill/server/server_service.dart';
 
@@ -29,11 +30,12 @@ class _AppShellState extends State<AppShell> {
     final colors = context.rill;
     final pages = <Widget>[
       HomeScreen(
-        onOpenSettings: () => _select(3),
+        onOpenSettings: () => _select(4),
         onOpenLibrary: () => _select(1),
       ),
-      LibraryScreen(onOpenSettings: () => _select(3)),
-      OnlineScreen(onOpenSettings: () => _select(3)),
+      LibraryScreen(onOpenSettings: () => _select(4)),
+      const ServersScreen(),
+      OnlineScreen(onOpenSettings: () => _select(4)),
       const SettingsScreen(),
     ];
 
@@ -52,7 +54,10 @@ class _AppShellState extends State<AppShell> {
                       Expanded(
                         child: IndexedStack(index: _index, children: pages),
                       ),
-                      const MiniPlayer(),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                        child: const MiniPlayer(),
+                      ),
                     ],
                   ),
                 ),
@@ -78,26 +83,35 @@ class _AppShellState extends State<AppShell> {
           return NavigationBar(
             selectedIndex: _index,
             onDestinationSelected: _select,
-            height: 64,
+            height: 62,
+            backgroundColor: colors.surface,
+            surfaceTintColor: Colors.transparent,
+            indicatorColor: colors.accentSoft,
+            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
             destinations: const [
               NavigationDestination(
-                icon: Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home_rounded),
+                icon: Icon(Icons.home_outlined, size: 21),
+                selectedIcon: Icon(Icons.home_rounded, size: 21),
                 label: '首页',
               ),
               NavigationDestination(
-                icon: Icon(Icons.library_music_outlined),
-                selectedIcon: Icon(Icons.library_music_rounded),
+                icon: Icon(Icons.library_music_outlined, size: 21),
+                selectedIcon: Icon(Icons.library_music_rounded, size: 21),
                 label: '曲库',
               ),
               NavigationDestination(
-                icon: Icon(Icons.public_outlined),
-                selectedIcon: Icon(Icons.public_rounded),
+                icon: Icon(Icons.dns_outlined, size: 21),
+                selectedIcon: Icon(Icons.dns_rounded, size: 21),
+                label: '服务器',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.public_outlined, size: 21),
+                selectedIcon: Icon(Icons.public_rounded, size: 21),
                 label: '在线',
               ),
               NavigationDestination(
-                icon: Icon(Icons.tune_outlined),
-                selectedIcon: Icon(Icons.tune_rounded),
+                icon: Icon(Icons.tune_outlined, size: 21),
+                selectedIcon: Icon(Icons.tune_rounded, size: 21),
                 label: '设置',
               ),
             ],
@@ -119,9 +133,9 @@ class _DesktopRail extends StatelessWidget {
     final colors = context.rill;
     final server = context.watch<ServerService>();
     return Container(
-      width: 232,
+      width: 216,
       decoration: BoxDecoration(
-        color: colors.surface,
+        color: colors.canvas,
         border: Border(right: BorderSide(color: colors.line)),
       ),
       child: SafeArea(
@@ -129,20 +143,20 @@ class _DesktopRail extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(22, 28, 20, 30),
+              padding: const EdgeInsets.fromLTRB(24, 30, 20, 34),
               child: Row(
                 children: [
                   Container(
-                    width: 38,
-                    height: 38,
+                    width: 36,
+                    height: 36,
                     decoration: BoxDecoration(
-                      color: colors.accentSoft,
-                      borderRadius: BorderRadius.circular(12),
+                      color: colors.accent,
+                      borderRadius: BorderRadius.circular(11),
                     ),
                     child: Icon(
                       Icons.graphic_eq_rounded,
-                      size: 21,
-                      color: colors.accent,
+                      size: 20,
+                      color: colors.onAccent,
                     ),
                   ),
                   const SizedBox(width: 11),
@@ -151,16 +165,18 @@ class _DesktopRail extends StatelessWidget {
                     children: [
                       Text(
                         '溪音',
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 1.5,
-                            ),
+                        style: TextStyle(
+                          color: colors.ink,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 1.8,
+                        ),
                       ),
                       Text(
                         'RILL',
                         style: TextStyle(
-                          fontSize: 9,
-                          letterSpacing: 2.4,
+                          fontSize: 8.5,
+                          letterSpacing: 2.6,
                           color: colors.muted,
                         ),
                       ),
@@ -184,23 +200,30 @@ class _DesktopRail extends StatelessWidget {
               onTap: () => onSelect(1),
             ),
             _RailItem(
+              icon: Icons.dns_outlined,
+              selectedIcon: Icons.dns_rounded,
+              label: '服务器',
+              selected: index == 2,
+              onTap: () => onSelect(2),
+            ),
+            _RailItem(
               icon: Icons.public_outlined,
               selectedIcon: Icons.public_rounded,
               label: '在线',
-              selected: index == 2,
-              onTap: () => onSelect(2),
+              selected: index == 3,
+              onTap: () => onSelect(3),
             ),
             _RailItem(
               icon: Icons.tune_outlined,
               selectedIcon: Icons.tune_rounded,
               label: '设置',
-              selected: index == 3,
-              onTap: () => onSelect(3),
+              selected: index == 4,
+              onTap: () => onSelect(4),
             ),
             const Spacer(),
             if (server.isRunning || server.isStarting)
               Padding(
-                padding: const EdgeInsets.fromLTRB(22, 0, 20, 12),
+                padding: const EdgeInsets.fromLTRB(24, 0, 20, 14),
                 child: Row(
                   children: [
                     Container(
@@ -223,13 +246,13 @@ class _DesktopRail extends StatelessWidget {
                 ),
               ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(22, 4, 20, 20),
+              padding: const EdgeInsets.fromLTRB(24, 4, 20, 22),
               child: Text(
                 '本地优先 · 安静听歌',
                 style: TextStyle(
                   fontSize: 10,
                   letterSpacing: 0.3,
-                  color: colors.muted.withValues(alpha: 0.8),
+                  color: colors.muted.withValues(alpha: 0.75),
                 ),
               ),
             ),
@@ -259,20 +282,20 @@ class _RailItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.rill;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 2, 12, 2),
+      padding: const EdgeInsets.fromLTRB(14, 2, 14, 2),
       child: Material(
         color: selected ? colors.accentSoft : Colors.transparent,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
             child: Row(
               children: [
                 Icon(
                   selected ? selectedIcon : icon,
-                  size: 19,
+                  size: 18,
                   color: selected ? colors.accent : colors.muted,
                 ),
                 const SizedBox(width: 12),
@@ -281,7 +304,7 @@ class _RailItem extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                    color: selected ? colors.accent : colors.ink,
+                    color: selected ? colors.ink : colors.muted,
                   ),
                 ),
               ],

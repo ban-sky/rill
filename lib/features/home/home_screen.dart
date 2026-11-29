@@ -9,6 +9,7 @@ import 'package:rill/data/models/album.dart';
 import 'package:rill/features/artist/artist_screen.dart';
 import 'package:rill/features/common/widgets.dart';
 import 'package:rill/features/library/album_screen.dart';
+import 'package:rill/features/player/player_screen.dart';
 import 'package:rill/state/library_controller.dart';
 import 'package:rill/state/player_controller.dart';
 import 'package:rill/state/settings_controller.dart';
@@ -413,8 +414,9 @@ class _LibraryOverview extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _StatsGrid(library: library),
-        const SizedBox(height: 18),
+        _NowPlayingHero(library: library),
+        const SizedBox(height: 16),
+        _LibraryLine(library: library),
         Row(
           children: [
             FilledButton.icon(
@@ -524,35 +526,255 @@ class _LibraryOverview extends StatelessWidget {
   }
 }
 
-class _StatsGrid extends StatelessWidget {
-  const _StatsGrid({required this.library});
+class _NowPlayingHero extends StatelessWidget {
+  const _NowPlayingHero({required this.library});
 
   final LibraryController library;
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        final columns = width >= 760 ? 4 : 2;
-        final itemWidth = (width - (columns - 1) * 12) / columns;
-        final items = <Widget>[
-          StatTile(label: '首歌曲', value: formatCount(library.tracks.length)),
-          StatTile(label: '张专辑', value: formatCount(library.albums.length)),
-          StatTile(label: '位艺人', value: formatCount(library.artists.length)),
-          StatTile(
-            label: '总时长',
-            value: formatTotalDuration(library.totalDuration),
+    final player = context.watch<PlayerController>();
+    final current = player.current;
+    final colors = context.rill;
+
+    if (current == null) {
+      return _QuietStart(library: library);
+    }
+
+    final compact = context.isCompactLayout;
+    final artSize = compact ? 112.0 : 188.0;
+    final duration = player.duration;
+    final fraction = duration.inMilliseconds <= 0
+        ? 0.0
+        : (player.position.inMilliseconds / duration.inMilliseconds).clamp(
+            0.0,
+            1.0,
+          );
+
+    return Material(
+      color: colors.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: BorderSide(color: colors.line),
+      ),
+      child: InkWell(
+        onTap: () => openPlayer(context),
+        child: Padding(
+          padding: EdgeInsets.all(compact ? 16 : 22),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              CoverArt(
+                filePath: current.coverPath,
+                url: current.coverUrl,
+                size: artSize,
+                radius: 16,
+              ),
+              SizedBox(width: compact ? 16 : 24),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '正在播放',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        letterSpacing: 2.2,
+                        fontWeight: FontWeight.w600,
+                        color: colors.accent,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      current.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                            fontSize: compact ? 19 : 25,
+                            height: 1.2,
+                          ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      [current.artist, current.album]
+                          .where((item) => item.isNotEmpty)
+                          .join('  ·  '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: compact ? 12 : 13,
+                        color: colors.muted,
+                      ),
+                    ),
+                    SizedBox(height: compact ? 12 : 20),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: LinearProgressIndicator(
+                        value: fraction,
+                        minHeight: 3,
+                        backgroundColor: colors.line,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Row(
+                      children: [
+                        Text(
+                          formatDuration(player.position),
+                          style: TextStyle(fontSize: 10, color: colors.muted),
+                        ),
+                        const Spacer(),
+                        Text(
+                          formatDuration(duration),
+                          style: TextStyle(fontSize: 10, color: colors.muted),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: compact ? 8 : 12),
+                    Row(
+                      children: [
+                        _RoundPlayButton(
+                          playing: player.playing,
+                          onPressed: player.togglePlay,
+                        ),
+                        const SizedBox(width: 4),
+                        IconButton(
+                          tooltip: '下一首',
+                          onPressed: player.next,
+                          icon: const Icon(Icons.skip_next_rounded, size: 22),
+                        ),
+                        const Spacer(),
+                        if (!compact)
+                          TextButton.icon(
+                            onPressed: () => openPlayer(context),
+                            icon: const Icon(Icons.open_in_full_rounded, size: 14),
+                            label: const Text('打开播放器'),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ];
-        return Wrap(
-          spacing: 12,
-          runSpacing: 12,
+        ),
+      ),
+    );
+  }
+}
+
+class _RoundPlayButton extends StatelessWidget {
+  const _RoundPlayButton({required this.playing, required this.onPressed});
+
+  final bool playing;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.rill;
+    return SizedBox(
+      width: 46,
+      height: 46,
+      child: Material(
+        color: colors.accent,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onPressed,
+          child: Icon(
+            playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+            color: colors.onAccent,
+            size: 26,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuietStart extends StatelessWidget {
+  const _QuietStart({required this.library});
+
+  final LibraryController library;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.rill;
+    final album = library.albums.isEmpty ? null : library.albums.first;
+    return Material(
+      color: colors.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: BorderSide(color: colors.line),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(22),
+        child: Row(
           children: [
-            for (final item in items) SizedBox(width: itemWidth, child: item),
+            if (album != null)
+              CoverArt(
+                filePath: album.coverPath,
+                url: album.coverUrl,
+                size: context.isCompactLayout ? 92 : 132,
+                radius: 16,
+              ),
+            if (album != null) const SizedBox(width: 20),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '给自己留一张唱片的时间',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 7),
+                  Text(
+                    '不用挑选，让溪音从曲库里随手放一首。',
+                    style: TextStyle(fontSize: 12.5, color: colors.muted),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: () {
+                      final tracks = [...library.songs]..shuffle();
+                      if (tracks.isEmpty) return;
+                      context.read<PlayerController>().playQueue(tracks);
+                    },
+                    icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                    label: const Text('随便听听'),
+                  ),
+                ],
+              ),
+            ),
           ],
-        );
-      },
+        ),
+      ),
+    );
+  }
+}
+
+class _LibraryLine extends StatelessWidget {
+  const _LibraryLine({required this.library});
+
+  final LibraryController library;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.rill;
+    final parts = [
+      '${formatCount(library.tracks.length)} 首歌曲',
+      '${formatCount(library.albums.length)} 张专辑',
+      '${formatCount(library.artists.length)} 位艺人',
+      formatTotalDuration(library.totalDuration),
+    ];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: Text(
+        parts.join('   ·   '),
+        style: TextStyle(fontSize: 11.5, color: colors.muted),
+      ),
     );
   }
 }

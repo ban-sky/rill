@@ -808,7 +808,7 @@ class SubsonicServer {
       if (failed) 'message': message,
       'version': '1.16.1',
       'type': 'rill',
-      'serverVersion': '1.0.0',
+      'serverVersion': '1.1.0',
     };
     return '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<subsonic-response xmlns="http://subsonic.org/restapi"${_attrs(attrs)}>$inner</subsonic-response>';

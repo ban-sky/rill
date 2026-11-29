@@ -6,6 +6,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:rill/core/theme/context_ext.dart';
 import 'package:rill/core/utils/format.dart';
 import 'package:rill/core/utils/platform.dart';
+import 'package:rill/data/services/update_service.dart';
 import 'package:rill/features/common/widgets.dart';
 import 'package:rill/server/server_service.dart';
 import 'package:rill/state/library_controller.dart';
@@ -50,6 +51,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final settings = context.watch<SettingsController>();
     final library = context.watch<LibraryController>();
     final server = context.watch<ServerService>();
+    final updates = context.watch<UpdateService>();
     final colors = context.rill;
 
     return Scrollbar(
@@ -425,6 +427,161 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
                 _Section(
+                  title: '软件更新',
+                  subtitle: '从 GitHub Releases 获取最新版本',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: colors.surfaceAlt,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(
+                              Icons.system_update_alt_rounded,
+                              color: colors.accent,
+                              size: 20,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '当前版本 ${updates.currentVersion}',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  updates.available == null
+                                      ? '手动检查，或下载 GitHub 上的最新安装包'
+                                      : '发现新版本 ${updates.available!.version}',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: updates.available == null
+                                        ? colors.muted
+                                        : colors.accent,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          OutlinedButton(
+                            onPressed: updates.checking
+                                ? null
+                                : () async {
+                                    await updates.check();
+                                    if (!context.mounted) return;
+                                    if (updates.error != null) {
+                                      showRillSnack(context, updates.error!);
+                                    } else if (updates.available == null) {
+                                      showRillSnack(context, '已经是最新版本');
+                                    }
+                                  },
+                            child: updates.checking
+                                ? const SizedBox(
+                                    width: 15,
+                                    height: 15,
+                                    child: CircularProgressIndicator(strokeWidth: 2),
+                                  )
+                                : const Text('检查更新'),
+                          ),
+                        ],
+                      ),
+                      if (updates.error != null) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          updates.error!,
+                          style: TextStyle(fontSize: 11.5, color: colors.danger),
+                        ),
+                      ],
+                      if (updates.available != null) ...[
+                        const SizedBox(height: 14),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: colors.surfaceAlt,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                updates.available!.notes.isEmpty
+                                    ? '这个版本没有附加更新说明。'
+                                    : updates.available!.notes,
+                                maxLines: 6,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  height: 1.6,
+                                  color: colors.muted,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Row(
+                                children: [
+                                  FilledButton.icon(
+                                    onPressed: updates.downloading
+                                        ? null
+                                        : updates.downloadAndInstall,
+                                    icon: const Icon(
+                                      Icons.download_rounded,
+                                      size: 17,
+                                    ),
+                                    label: Text(
+                                      updates.downloading ? '下载中…' : '下载并安装',
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  TextButton(
+                                    onPressed: () => openExternal(
+                                      updates.available!.releaseUrl,
+                                    ),
+                                    child: const Text('查看发布页'),
+                                  ),
+                                ],
+                              ),
+                              if (updates.downloading) ...[
+                                const SizedBox(height: 10),
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(999),
+                                  child: LinearProgressIndicator(
+                                    value: updates.progress <= 0
+                                        ? null
+                                        : updates.progress,
+                                    minHeight: 5,
+                                    backgroundColor: colors.line,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      Text(
+                        'Windows 会下载新的安装程序并启动；Android 会下载 APK 并打开系统安装器。'
+                        '更新包来自本项目的 GitHub Releases。',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          height: 1.7,
+                          color: colors.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                _Section(
                   title: '关于',
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -445,7 +602,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                           ),
                           const SizedBox(width: 12),
-                          const Expanded(
+                          Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -458,7 +615,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 ),
                                 SizedBox(height: 2),
                                 Text(
-                                  '版本 1.0.0 · MIT License',
+                                  '版本 ${updates.currentVersion} · MIT License',
                                   style: TextStyle(fontSize: 11.5),
                                 ),
                               ],

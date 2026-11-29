@@ -11,11 +11,14 @@ import 'package:rill/data/repositories/library_store.dart';
 import 'package:rill/data/scanner/library_scanner.dart';
 import 'package:rill/data/services/lyrics_service.dart';
 import 'package:rill/data/services/online_music_service.dart';
+import 'package:rill/data/services/update_service.dart';
 import 'package:rill/features/shell/app_shell.dart';
 import 'package:rill/server/server_service.dart';
 import 'package:rill/state/library_controller.dart';
 import 'package:rill/state/player_controller.dart';
+import 'package:rill/state/remote_library_controller.dart';
 import 'package:rill/state/settings_controller.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -46,6 +49,10 @@ Future<void> main() async {
       lyrics: lyrics,
     );
     final online = OnlineMusicService(settings: settings);
+    final prefs = await SharedPreferences.getInstance();
+    final remote = RemoteLibraryController(prefs);
+    await remote.load();
+    final updates = UpdateService();
 
     runApp(
       MultiProvider(
@@ -56,12 +63,15 @@ Future<void> main() async {
           ChangeNotifierProvider<PlayerController>.value(value: player),
           ChangeNotifierProvider<ServerService>.value(value: server),
           Provider<OnlineMusicService>.value(value: online),
+          ChangeNotifierProvider<RemoteLibraryController>.value(value: remote),
+          ChangeNotifierProvider<UpdateService>.value(value: updates),
         ],
         child: const RillApp(),
       ),
     );
 
     unawaited(server.autoStart());
+    unawaited(updates.init());
     if (settings.scanOnLaunch && settings.libraryFolders.isNotEmpty) {
       unawaited(library.scan());
     }

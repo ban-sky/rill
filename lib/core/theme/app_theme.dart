@@ -32,29 +32,29 @@ class RillColors extends ThemeExtension<RillColors> {
       Theme.of(context).extension<RillColors>() ?? RillColors.light;
 
   static const light = RillColors(
-    canvas: Color(0xFFF6F5F1),
-    surface: Color(0xFFFFFFFF),
-    surfaceAlt: Color(0xFFEFEEE8),
-    ink: Color(0xFF1E1E1C),
-    muted: Color(0xFF78766E),
-    line: Color(0xFFE4E2DA),
-    accent: Color(0xFF4F6B5D),
-    accentSoft: Color(0xFFDCE6DF),
-    onAccent: Color(0xFFF8FAF7),
-    danger: Color(0xFF9C4B42),
+    canvas: Color(0xFFF4F2EC),
+    surface: Color(0xFFFBFAF6),
+    surfaceAlt: Color(0xFFECE9E1),
+    ink: Color(0xFF22221E),
+    muted: Color(0xFF757269),
+    line: Color(0xFFE1DED4),
+    accent: Color(0xFF566F5F),
+    accentSoft: Color(0xFFDCE6DD),
+    onAccent: Color(0xFFFAFBF7),
+    danger: Color(0xFF9A4F46),
   );
 
   static const dark = RillColors(
-    canvas: Color(0xFF131413),
-    surface: Color(0xFF1B1C1A),
-    surfaceAlt: Color(0xFF232420),
-    ink: Color(0xFFF0EFE9),
-    muted: Color(0xFF9A988F),
-    line: Color(0xFF2C2D29),
-    accent: Color(0xFF9DBDAA),
-    accentSoft: Color(0xFF2A3731),
-    onAccent: Color(0xFF102018),
-    danger: Color(0xFFD98D83),
+    canvas: Color(0xFF111211),
+    surface: Color(0xFF191A18),
+    surfaceAlt: Color(0xFF21221E),
+    ink: Color(0xFFEFEEE8),
+    muted: Color(0xFF96948A),
+    line: Color(0xFF2A2B26),
+    accent: Color(0xFFA3C0AC),
+    accentSoft: Color(0xFF293630),
+    onAccent: Color(0xFF0F1D15),
+    danger: Color(0xFFD9958A),
   );
 
   @override
@@ -209,7 +209,7 @@ class AppTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           side: BorderSide(color: colors.line),
         ),
       ),
@@ -218,7 +218,7 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(20),
           side: BorderSide(color: colors.line),
         ),
       ),
@@ -261,7 +261,7 @@ class AppTheme {
           backgroundColor: colors.accent,
           foregroundColor: colors.onAccent,
           elevation: 0,
-          minimumSize: const Size(0, 46),
+          minimumSize: const Size(0, 44),
           padding: const EdgeInsets.symmetric(horizontal: 20),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -272,7 +272,7 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: colors.ink,
-          minimumSize: const Size(0, 46),
+          minimumSize: const Size(0, 44),
           padding: const EdgeInsets.symmetric(horizontal: 20),
           side: BorderSide(color: colors.line),
           shape: RoundedRectangleBorder(
@@ -284,7 +284,7 @@ class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: colors.accent,
-          minimumSize: const Size(0, 42),
+          minimumSize: const Size(0, 40),
           padding: const EdgeInsets.symmetric(horizontal: 14),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
@@ -299,7 +299,7 @@ class AppTheme {
         backgroundColor: colors.surface,
         surfaceTintColor: Colors.transparent,
         indicatorColor: colors.accentSoft,
-        height: 66,
+        height: 64,
         elevation: 0,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
