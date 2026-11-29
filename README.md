@@ -36,7 +36,7 @@ Windows 10/11 通常已自带运行库；如果启动时提示缺少 `VCRUNTIME1
 
 - Flutter `3.50.1`（stable，Dart 3.14）
 - Windows：Visual Studio 2022（Desktop development with C++）、Inno Setup 6（仅打包安装包）
-- Android：JDK 17、Android SDK Platform 37（`compileSdk = 37`）
+- Android：JDK 17、Android SDK Platform 36
 
 ```bash
 flutter pub get
