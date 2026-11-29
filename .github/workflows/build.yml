@@ -176,9 +176,10 @@ jobs:
           "$BT/apksigner" sign \
             --ks "$KS" --ks-pass "pass:$STOREPASS" \
             --key-pass "pass:$KEYPASS" --ks-key-alias "$ALIAS" \
+            --min-sdk-version 21 \
             --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
             --out "$OUT" build/app/outputs/flutter-apk/app-release.apk
-          "$BT/apksigner" verify --verbose "$OUT" | tee apk-signature.txt
+          "$BT/apksigner" verify --verbose --min-sdk-version 21 "$OUT" | tee apk-signature.txt
           grep -q "v1 scheme (JAR signing): true" apk-signature.txt
           grep -q "v2 scheme (APK Signature Scheme v2): true" apk-signature.txt
           grep -q "v3 scheme (APK Signature Scheme v3): true" apk-signature.txt
