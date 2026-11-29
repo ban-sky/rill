@@ -32,6 +32,8 @@ class Track {
     this.license,
     this.albumId,
     this.artistId,
+    this.remoteId,
+    this.starred = false,
   });
 
   final String id;
@@ -65,6 +67,12 @@ class Track {
   final String? license;
   final String? albumId;
   final String? artistId;
+
+  /// Raw Subsonic song ID, used for starring and playlist edits.
+  final String? remoteId;
+
+  /// Server-side star state at the time this track was loaded.
+  final bool starred;
 
   bool get isLocal => source == TrackSource.local;
 
@@ -108,6 +116,8 @@ class Track {
     String? license,
     String? albumId,
     String? artistId,
+    String? remoteId,
+    bool? starred,
   }) {
     return Track(
       id: id ?? this.id,
@@ -136,6 +146,8 @@ class Track {
       license: license ?? this.license,
       albumId: albumId ?? this.albumId,
       artistId: artistId ?? this.artistId,
+      remoteId: remoteId ?? this.remoteId,
+      starred: starred ?? this.starred,
     );
   }
 
@@ -160,6 +172,8 @@ class Track {
         'addedAtMs': addedAtMs,
         'albumId': albumId,
         'artistId': artistId,
+        'remoteId': remoteId,
+        'starred': starred,
       };
 
   static Track fromJson(Map<String, dynamic> json) {
@@ -188,6 +202,8 @@ class Track {
       addedAtMs: (json['addedAtMs'] as num?)?.toInt() ?? 0,
       albumId: json['albumId'] as String? ?? albumIdFor(album, albumArtist),
       artistId: json['artistId'] as String? ?? artistIdFor(artist),
+      remoteId: json['remoteId'] as String?,
+      starred: json['starred'] as bool? ?? false,
     );
   }
 }

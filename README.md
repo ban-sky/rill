@@ -1,175 +1,128 @@
 # 溪音 Rill
 
-一款安静、简约的本地音乐流媒体播放器，面向 **Windows** 与 **Android**。它把本机音乐整理成曲库，提供同步歌词、在线发现和局域网 Subsonic 串流，界面采用低饱和的暖纸色与苔绿色。
+一款只连接音乐媒体服务器的安静播放器，面向 **Windows** 与 **Android**。连接 Navidrome、Airsonic 或任意兼容 Subsonic API 的服务器后，在深色沉浸界面里浏览曲库、整理歌单、收藏歌曲，并跟着歌词听完一首歌。
 
-> 当前版本：`1.1.0` · Flutter 3.50.1 · MIT License
+> 当前版本：`1.2.0` · Flutter 3.50.1 · MIT License
+
+## 这是什么
+
+溪音 Rill 是一个 **Subsonic 客户端**，不扫描本机文件，也不提供在线音乐搜索。音乐始终存放在你自己的服务器上，App 只负责浏览、串流与播放。
+
+支持的服务器：
+
+- Navidrome（推荐）
+- Airsonic / Airsonic-Advanced
+- 其他兼容 Subsonic API 1.16.1 的媒体服务器
 
 ## 功能
 
-- **本地曲库**：递归扫描音乐文件夹，读取标题、艺人、专辑、封面、时长、码率等标签；相同文件按修改时间与大小复用缓存。
-- **播放**：基于 `media_kit`，支持播放/暂停、上一首/下一首、进度拖动、音量与静音、随机播放、列表循环/单曲循环、播放队列排序与移除。
-- **同步歌词**：内嵌歌词与同名 `.lrc` 优先，随后依次尝试 LRCLIB、网易云音乐、lyrics.ovh；支持翻译行合并、逐行高亮、点击歌词跳转。
-- **在线发现**：Audius、iTunes Search（30 秒试听）、Internet Archive、Jamendo（需自行配置免费 Client ID）。只接入公开、允许试听或公共领域的内容。
-- **局域网串流**：内置 Subsonic 兼容服务，默认端口 `4533`，可在设置中查看地址与二维码，供 Symfonium、Feishin、Subtracks 等客户端使用。
-- **连接 Navidrome**：在「服务器」页添加 Navidrome、Airsonic、Subsonic 等兼容服务，浏览远程专辑、搜索歌曲并直接串流；支持 HTTP 局域网地址与令牌认证。
-- **软件内更新**：从 GitHub Releases 检查新版本，Windows 下载新的安装程序，Android 下载 APK 并调起系统安装器。
-- **响应式界面**：桌面端侧栏 + 内容区，移动端底部导航 + 迷你播放器；完整播放页在宽屏并列展示封面与歌词。
-- **明暗主题**：暖纸色 / 深墨色两套配色，跟随系统或手动切换。
-
-## 截图
-
-构建完成后可在 `docs/screenshots/` 放置截图。当前仓库未包含运行时截图。
+- **发现**：每日推荐、最近添加的专辑与歌曲、歌单和艺人入口。
+- **资料库**：歌曲 / 专辑 / 艺人三个标签页；支持播放全部、随机播放、收藏。
+- **歌单**：读取服务器歌单，新建、重命名、删除，添加或移除歌曲。
+- **搜索**：一次搜索专辑、艺人与歌曲，结果可直接播放或加入队列。
+- **收藏**：歌曲、专辑、艺人收藏与服务器同步。
+- **播放**：基于 `media_kit`，支持进度拖动、上一首/下一首、随机、列表循环/单曲循环、音量与静音、可排序播放队列。
+- **沉浸播放页**：封面取色模糊背景、大封面、底部工具区；移动端可一键切换到全屏歌词。
+- **滚动歌词**：逐行高亮并自动居中，点击任意歌词跳转；支持翻译行。歌词依次尝试 LRCLIB、网易云音乐、lyrics.ovh。
+- **多服务器**：保存多个服务器并在侧栏/设置中切换；密码仅用于本地生成 Subsonic 令牌。
+- **软件内更新**：从 GitHub Releases 检查版本；Windows 下载安装包，Android 下载 APK 并调起系统安装器。
+- **明暗主题**：默认深色，可切换浅色或跟随系统；桌面侧栏与移动底栏自适应。
 
 ## 下载与安装
 
-发布产物由 GitHub Actions 生成，统一发布在 [Releases](https://github.com/ban-sky/rill/releases/latest)：
+发布产物由 GitHub Actions 生成，统一放在 [Releases](https://github.com/ban-sky/rill/releases/latest)：
 
-- Windows：`Rill-<version>-windows-x64-setup.exe`（Inno Setup 安装包，简体中文向导）
+- Windows 安装包：`Rill-<version>-windows-x64-setup.exe`（Inno Setup，简体中文向导）
 - Windows 便携版：`Rill-<version>-windows-x64-portable.zip`（解压后运行 `rill.exe`）
 - Android：`Rill-<version>-android.apk`
 
-若没有配置 Android 签名密钥，CI 产出的 APK 使用 debug 签名，适合自用测试，不适合上架应用商店。
+要求：Windows 10/11 x64；Android 7.0 及以上（`minSdk 24`）。安装包目前未做代码签名，Windows SmartScreen 可能提示“未知发布者”，请核对下载来源后选择“仍要运行”。
 
-Windows 10/11 通常已自带运行库；如果启动时提示缺少 `VCRUNTIME140_1.dll` 或 `MSVCP140.dll`，请安装 [Microsoft Visual C++ 2015–2022 Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe)。安装包未做代码签名，首次运行可能出现 SmartScreen 提示，选择“更多信息 → 仍要运行”即可。
+### 首次连接
+
+1. 打开 App，点击「连接服务器」。
+2. 填写服务器地址，例如 `http://192.168.1.10:4533` 或 `https://music.example.com`。
+3. 填写服务器用户名和密码；App 会用 `md5(password + salt)` 生成令牌，不把明文密码放进请求 URL。
+4. 保存后会先 `ping` 验证，再加载曲库。
+
+局域网 HTTP 地址可以直连（Android 已允许明文流量）；公网建议使用 HTTPS。
+
+## 歌词与网络
+
+歌词只在你打开播放页时按需请求，不上传曲库信息。默认依次尝试：
+
+1. [LRCLIB](https://lrclib.net)
+2. 网易云音乐公开接口
+3. [lyrics.ovh](https://lyrics.ovh)
+
+可在「设置 → 歌词」中关闭任意来源。歌词接口均为第三方免费服务，可能限流或不可用，App 会继续尝试下一个来源。
 
 ## 从源码构建
 
-### 环境
-
-- Flutter `3.50.1`（stable，Dart 3.14）
-- Windows：Visual Studio 2022（Desktop development with C++）、Inno Setup 6（仅打包安装包）
-- Android：JDK 17、Android SDK Platform 36
+需要 Flutter 3.50.1（Dart 3.14）。项目使用 `material_ui` 包，Material 3 类名为 `*ThemeData`，颜色透明度使用 `.withValues(alpha:)`。
 
 ```bash
 flutter pub get
 flutter analyze
 flutter test
-
-# Windows
 flutter build windows --release
-
-# Android
 flutter build apk --release
 ```
 
-Windows 安装包：
-
-```powershell
-& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\rill.iss
-```
-
-输出在 `installer/Output/`。安装向导使用随仓库附带的 `installer/ChineseSimplified.isl`，不需要额外安装中文语言包。
-
-### 应用图标
-
-图标由纯 Node 脚本生成（不依赖第三方包）：
+Windows 安装包使用 Inno Setup 6：
 
 ```bash
-node tool/make_icon.js
-dart run flutter_launcher_icons
+iscc /DMyAppVersion=1.2.0 /DMyAppBuild=3 installer/rill.iss
 ```
+
+安装脚本只包含简体中文（`installer/ChineseSimplified.isl`），输出到 `installer/Output/`。
 
 ## GitHub Actions
 
-工作流：`.github/workflows/build.yml`
+`.github/workflows/build.yml` 包含四个任务：
 
-- 推送到 `main`：运行 analyze/test，并构建 Windows 安装包、便携版与 Android APK。
-- 推送 `v*` 标签：额外创建 GitHub Release 并上传产物。
-- 手动触发：Actions → build → Run workflow。
+- `test`：`flutter pub get`、`flutter analyze`、`flutter test`
+- `windows`：构建 Windows Release，生成安装包与便携 zip
+- `android`：构建 release APK（可用 Secrets 覆盖签名）
+- `release`：标签 `v*` 或提交信息包含 `[release]` 时，发布安装包、便携包与 APK
 
-### Android 发布签名（可选）
+Android release 默认使用 CI 缓存的调试签名（`rill-android-debug-keystore-v1`），便于连续版本覆盖安装；这不是上架商店的正式签名。若系统提示签名不一致，请先卸载旧版再安装（会清除本机设置）。正式分发请配置 `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD` 四个 Secrets。
 
-在仓库 Secrets 中添加：
+## 安全与隐私
 
-| Secret | 说明 |
-| --- | --- |
-| `ANDROID_KEYSTORE_BASE64` | `.jks` 文件的 Base64 |
-| `ANDROID_KEYSTORE_PASSWORD` | keystore 密码 |
-| `ANDROID_KEY_ALIAS` | key alias |
-| `ANDROID_KEY_PASSWORD` | key 密码 |
-
-CI 会生成 `android/key.properties`。本地构建时可自行创建该文件（已被 `.gitignore` 忽略），格式：
-
-```properties
-storeFile=/absolute/path/to/rill-release.jks
-storePassword=...
-keyAlias=...
-keyPassword=...
-```
-
-## 数据与隐私
-
-- 曲库索引与封面缓存在应用支持目录：
-  - Windows：`%APPDATA%\com.rill\rill`
-  - Android：应用私有目录 `files/`
-- 设置、收藏、服务端口与密码保存在本机 `SharedPreferences`。
-- 歌词和在线搜索会把你输入的歌曲信息发送到对应公共服务；不会上传本地音频文件。
-- 内置 Subsonic 服务仅在局域网监听，请使用设置页生成的高强度密码，不要在公网直接暴露端口。
-
-## 连接外部媒体服务器（v1.1）
-
-在「服务器」页填写 Navidrome / Airsonic / Subsonic 的根地址、用户名和密码即可连接。客户端使用 Subsonic JSON API 与令牌认证（不发送明文密码），支持浏览最新专辑、专辑详情、搜索和流式播放。
-
-> 目前只支持 HTTP(S) 服务器地址。Android 已允许局域网明文 HTTP；如果服务在公网，建议使用 HTTPS。
-
-## Subsonic 兼容性
-
-服务实现了常用只读与收藏接口，包括 `ping`、`getMusicFolders`、`getIndexes`、`getArtists`、`getArtist`、`getAlbum`、`getSong`、`getAlbumList2`、`getRandomSongs`、`search3`、`getStarred2`、`star`/`unstar`、`scrobble`、`getLyrics`、`getLyricsBySongId`、`stream`、`download`、`getCoverArt`、`getMusicDirectory`、`getScanStatus`、`startScan`。播放列表、电台、播客等接口返回空占位。
-
-示例：
-
-```bash
-curl "http://127.0.0.1:4533/rest/ping.view?u=rill&p=你的密码&v=1.16.1&c=Rill&f=json"
-```
-
-## 歌词提供方
-
-| 提供方 | 接口 | 说明 |
-| --- | --- | --- |
-| 本地 | 同名 `.lrc` / 音频标签 | 不联网，优先级最高 |
-| LRCLIB | `https://lrclib.net/api/get`、`/api/search` | 免费、无需 Key |
-| 网易云音乐 | `https://music.163.com/api/search/get`、`/api/song/lyric` | 公共接口，可能限流 |
-| lyrics.ovh | `https://api.lyrics.ovh/v1/{artist}/{title}` | 多为纯文本歌词 |
-
-可在设置中逐项关闭。接口属于第三方公共服务，稳定性与可用性不受本项目控制。
-
-## 在线音乐来源
-
-| 来源 | 内容 | 授权/说明 |
-| --- | --- | --- |
-| Audius | 完整曲目 | 艺人自主上传的公开内容 |
-| iTunes Search | 30 秒试听 | Apple 提供的预览片段 |
-| Internet Archive | 公共领域录音 | 以条目实际授权为准 |
-| Jamendo | CC 授权完整曲目 | 需免费 Client ID |
-
-本项目不抓取、不解析、不提供任何盗版或付费音乐资源。请仅播放你拥有版权或获得授权的内容，并遵守各服务条款。
+- 服务器地址、用户名、密码保存在本机 `SharedPreferences` 中，未额外加密；请为服务器使用独立密码。
+- Subsonic 请求使用令牌认证；串流与封面 URL 仍包含该令牌，请勿随意分享。
+- 歌词查询会把曲名、艺人、专辑和时长发送给歌词服务；不需要时可在设置中关闭。
+- 更新检查访问 `api.github.com`，只读取公开 Release 信息。
 
 ## 已知限制
 
-- Android 暂未接入 `audio_service` 后台播放通知与锁屏控制；长时间后台播放可能被系统回收。
-- 自动更新未做代码签名校验；Windows 安装包未签名，SmartScreen 仍可能提示。Android 首次安装需要允许「安装未知应用」。
-- 从 1.0.0 升级到 1.1.0 时，早期 CI 使用的 Android 调试签名已变化，系统可能提示“应用未安装”。遇到时请卸载旧版后安装 1.1.0（会清除本机设置）。1.1.0 起 CI 会缓存同一个调试签名，之后的版本可直接覆盖安装。
-- 内置服务不做音频转码，客户端需支持源文件格式。
-- 不包含 iOS/macOS/Linux 发布配置。
-- 首次扫描大曲库需要时间，扫描过程可取消。
+- 不扫描本地文件，不支持离线下载；没有媒体服务器时只能停留在连接页。
+- 不支持 Emby / Jellyfin / Plex 的原生 API（它们若提供 Subsonic 兼容层则可尝试）。
+- 没有 iOS、Linux 或 macOS 发布包。
+- 歌词滚动与播放器交互尚未在真实 Windows/Android 设备上做完整手工测试。
 
-## 开发结构
+## 目录
 
 ```
 lib/
-  core/          主题、格式化、LRC 解析、平台工具
-  data/          模型、扫描器、缓存、歌词与在线音乐服务
-  data/remote/   Navidrome / Subsonic 客户端
-  data/services/ 歌词、在线音乐、更新检查
-  server/        Subsonic 服务与适配层
-  state/         设置、曲库、播放器、远程曲库控制器
-  features/      首页、曲库、服务器、专辑/艺人、在线、播放器、设置、外壳
-test/            纯 Dart 单元测试
-installer/       Inno Setup 脚本
-tool/            图标生成脚本
-.github/         CI/Release 工作流
+  core/            主题、格式化、LRC 解析
+  data/
+    models/        Track / Lyrics
+    remote/        Subsonic 客户端、远程模型
+    services/      歌词、更新检查
+  state/           设置、远程曲库、播放器
+  features/
+    discover/      发现
+    library/       资料库、专辑、艺人、收藏
+    playlists/     歌单、添加到歌单
+    search/        搜索
+    servers/       服务器连接与管理
+    settings/      设置
+    player/        播放页、迷你播放器、队列
+    shell/         桌面侧栏 / 移动导航
 ```
 
 ## License
 
-MIT。第三方 API、商标与音频内容归各自权利人所有。
+MIT

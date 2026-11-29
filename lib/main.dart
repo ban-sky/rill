@@ -1,80 +1,45 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
-import 'package:rill/core/theme/app_theme.dart';
-import 'package:rill/core/utils/platform.dart';
-import 'package:rill/data/repositories/library_store.dart';
-import 'package:rill/data/scanner/library_scanner.dart';
-import 'package:rill/data/services/lyrics_service.dart';
-import 'package:rill/data/services/online_music_service.dart';
-import 'package:rill/data/services/update_service.dart';
-import 'package:rill/features/shell/app_shell.dart';
-import 'package:rill/server/server_service.dart';
-import 'package:rill/state/library_controller.dart';
-import 'package:rill/state/player_controller.dart';
-import 'package:rill/state/remote_library_controller.dart';
-import 'package:rill/state/settings_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'core/theme/app_theme.dart';
+import 'core/utils/platform.dart';
+import 'data/services/lyrics_service.dart';
+import 'data/services/update_service.dart';
+import 'features/shell/app_shell.dart';
+import 'state/player_controller.dart';
+import 'state/remote_library_controller.dart';
+import 'state/settings_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
+  await configureDesktopWindow();
   try {
-    await configureDesktopWindow();
-    if (isMobile) {
-      await ensureAndroidAudioPermission();
-    }
-
     final settings = await SettingsController.load();
-    final supportDirectory = await getApplicationSupportDirectory();
-    await supportDirectory.create(recursive: true);
-    final coversDirectory = Directory(
-      '${supportDirectory.path}${Platform.pathSeparator}covers',
-    );
     final lyrics = LyricsService(settings: settings);
-    final library = LibraryController(
-      settings: settings,
-      store: LibraryStore(supportDirectory),
-      scanner: LibraryScanner(coversDirectory: coversDirectory),
-    );
-    await library.load();
-    final player = PlayerController(settings: settings, lyricsService: lyrics);
-    final server = ServerService(
-      settings: settings,
-      library: library,
-      lyrics: lyrics,
-    );
-    final online = OnlineMusicService(settings: settings);
     final prefs = await SharedPreferences.getInstance();
     final remote = RemoteLibraryController(prefs);
     await remote.load();
+    final player = PlayerController(settings: settings, lyricsService: lyrics);
     final updates = UpdateService();
 
     runApp(
       MultiProvider(
         providers: [
-          ChangeNotifierProvider<SettingsController>.value(value: settings),
-          Provider<LyricsService>.value(value: lyrics),
-          ChangeNotifierProvider<LibraryController>.value(value: library),
-          ChangeNotifierProvider<PlayerController>.value(value: player),
-          ChangeNotifierProvider<ServerService>.value(value: server),
-          Provider<OnlineMusicService>.value(value: online),
-          ChangeNotifierProvider<RemoteLibraryController>.value(value: remote),
-          ChangeNotifierProvider<UpdateService>.value(value: updates),
+          ChangeNotifierProvider.value(value: settings),
+          Provider.value(value: lyrics),
+          ChangeNotifierProvider.value(value: remote),
+          ChangeNotifierProvider.value(value: player),
+          ChangeNotifierProvider.value(value: updates),
         ],
         child: const RillApp(),
       ),
     );
-
-    unawaited(server.autoStart());
     unawaited(updates.init());
-    if (settings.scanOnLaunch && settings.libraryFolders.isNotEmpty) {
-      unawaited(library.scan());
-    }
   } catch (error, stack) {
     runApp(_BootstrapErrorApp(error: error, stack: stack));
   }
@@ -85,18 +50,15 @@ class RillApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final settings = context.watch<SettingsController>();
+    final mode = context.watch<SettingsController>().themeMode;
     return MaterialApp(
       title: '溪音 Rill',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
-      themeMode: settings.themeMode,
+      themeMode: mode,
       locale: const Locale('zh', 'CN'),
-      supportedLocales: const [
-        Locale('zh', 'CN'),
-        Locale('en', 'US'),
-      ],
+      supportedLocales: const [Locale('zh', 'CN'), Locale('en', 'US')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: const AppShell(),
     );
@@ -118,33 +80,16 @@ class _BootstrapErrorApp extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 560),
             child: Padding(
-              padding: const EdgeInsets.all(28),
+              padding: const EdgeInsets.all(24),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.error_outline_rounded, size: 32),
+                  const Text('溪音 Rill 启动失败', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 12),
+                  Text('$error'),
                   const SizedBox(height: 16),
-                  const Text(
-                    '溪音启动失败',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 10),
-                  SelectableText(
-                    '$error',
-                    style: const TextStyle(fontSize: 13),
-                  ),
-                  const SizedBox(height: 14),
-                  ExpansionTile(
-                    title: const Text('技术细节'),
-                    tilePadding: EdgeInsets.zero,
-                    children: [
-                      SelectableText(
-                        '$stack',
-                        style: const TextStyle(fontSize: 11),
-                      ),
-                    ],
-                  ),
+                  Text('$stack', style: const TextStyle(fontSize: 11, color: Colors.grey)),
                 ],
               ),
             ),

@@ -1,29 +1,23 @@
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:rill/core/theme/app_theme.dart';
 import 'package:rill/core/theme/context_ext.dart';
 import 'package:rill/core/utils/format.dart';
-import 'package:rill/data/models/album.dart';
-import 'package:rill/data/models/artist.dart';
 import 'package:rill/data/models/track.dart';
+import 'package:rill/data/remote/remote_media.dart';
 import 'package:rill/features/player/player_screen.dart';
 import 'package:rill/state/player_controller.dart';
 
-/// Square artwork with a quiet paper placeholder. Local covers win over remote
-/// artwork, and a broken file simply falls back to the placeholder.
+/// Square artwork with a quiet gradient placeholder.
 class CoverArt extends StatelessWidget {
   const CoverArt({
     super.key,
-    this.filePath,
     this.url,
     this.size,
     this.radius = 12,
     this.icon = Icons.graphic_eq_rounded,
   });
 
-  final String? filePath;
   final String? url;
   final double? size;
   final double radius;
@@ -33,14 +27,7 @@ class CoverArt extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.rill;
     Widget image;
-    if (filePath != null && filePath!.isNotEmpty) {
-      image = Image.file(
-        File(filePath!),
-        fit: BoxFit.cover,
-        filterQuality: FilterQuality.medium,
-        errorBuilder: (_, __, ___) => _placeholder(colors),
-      );
-    } else if (url != null && url!.isNotEmpty) {
+    if (url != null && url!.isNotEmpty) {
       image = Image.network(
         url!,
         fit: BoxFit.cover,
@@ -64,13 +51,19 @@ class CoverArt extends StatelessWidget {
   }
 
   Widget _placeholder(RillColors colors) {
-    return ColoredBox(
-      color: colors.surfaceAlt,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [colors.surfaceAlt, colors.surface],
+        ),
+      ),
       child: Center(
         child: Icon(
           icon,
-          color: colors.muted.withValues(alpha: 0.55),
-          size: (size ?? 120) * 0.3,
+          color: colors.muted.withValues(alpha: 0.5),
+          size: (size ?? 120) * 0.28,
         ),
       ),
     );
@@ -101,10 +94,7 @@ class SectionHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
+                Text(title, style: Theme.of(context).textTheme.titleLarge),
                 if (subtitle != null) ...[
                   const SizedBox(height: 2),
                   Text(
@@ -116,6 +106,54 @@ class SectionHeader extends StatelessWidget {
             ),
           ),
           ?action,
+        ],
+      ),
+    );
+  }
+}
+
+class PageHeader extends StatelessWidget {
+  const PageHeader({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.trailing,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.rill;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 28, 24, 18),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.5,
+                      ),
+                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 5),
+                  Text(
+                    subtitle!,
+                    style: TextStyle(fontSize: 13, color: colors.muted),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          ?trailing,
         ],
       ),
     );
@@ -146,11 +184,11 @@ class EmptyState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 56,
-              height: 56,
+              width: 58,
+              height: 58,
               decoration: BoxDecoration(
                 color: colors.surfaceAlt,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(20),
               ),
               child: Icon(icon, color: colors.muted, size: 25),
             ),
@@ -161,7 +199,7 @@ class EmptyState extends StatelessWidget {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             if (description != null) ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: 7),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 360),
                 child: Text(
@@ -186,51 +224,78 @@ class EmptyState extends StatelessWidget {
   }
 }
 
-class StatTile extends StatelessWidget {
-  const StatTile({
+class AlbumCard extends StatelessWidget {
+  const AlbumCard({
     super.key,
-    required this.label,
-    required this.value,
+    required this.album,
+    required this.onTap,
+    this.starred = false,
+    this.onToggleStar,
   });
 
-  final String label;
-  final String value;
+  final RemoteAlbum album;
+  final VoidCallback onTap;
+  final bool starred;
+  final VoidCallback? onToggleStar;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.rill;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: colors.line),
-      ),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            value,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontSize: 20,
+          Stack(
+            children: [
+              CoverArt(
+                url: album.coverUrl,
+                radius: 16,
+                icon: Icons.album_rounded,
+              ),
+              if (onToggleStar != null)
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: _HeartButton(
+                    starred: starred,
+                    onPressed: onToggleStar!,
+                    filledBackground: true,
+                  ),
                 ),
+            ],
           ),
-          const SizedBox(height: 3),
-          Text(label, style: TextStyle(fontSize: 12, color: colors.muted)),
+          const SizedBox(height: 10),
+          Text(
+            album.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            album.year == null
+                ? album.artist
+                : '${album.artist} · ${album.year}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12, color: colors.muted),
+          ),
         ],
       ),
     );
   }
 }
 
-class AlbumCard extends StatelessWidget {
-  const AlbumCard({
+class ArtistCard extends StatelessWidget {
+  const ArtistCard({
     super.key,
-    required this.album,
+    required this.artist,
     required this.onTap,
   });
 
-  final Album album;
+  final RemoteArtist artist;
   final VoidCallback onTap;
 
   @override
@@ -238,29 +303,26 @@ class AlbumCard extends StatelessWidget {
     final colors = context.rill;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(18),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           CoverArt(
-            filePath: album.coverPath,
-            url: album.coverUrl,
-            radius: 14,
-            icon: Icons.album_rounded,
+            url: artist.coverUrl,
+            radius: 999,
+            icon: Icons.person_rounded,
           ),
           const SizedBox(height: 9),
           Text(
-            album.displayTitle,
+            artist.name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
           ),
           const SizedBox(height: 2),
           Text(
-            album.displayArtist,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 12, color: colors.muted),
+            '${artist.albumCount} 张专辑',
+            style: TextStyle(fontSize: 11.5, color: colors.muted),
           ),
         ],
       ),
@@ -275,7 +337,7 @@ class ArtistChip extends StatelessWidget {
     required this.onTap,
   });
 
-  final Artist artist;
+  final RemoteArtist artist;
   final VoidCallback onTap;
 
   @override
@@ -285,7 +347,7 @@ class ArtistChip extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(999),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(6, 6, 14, 6),
+        padding: const EdgeInsets.fromLTRB(5, 5, 14, 5),
         decoration: BoxDecoration(
           color: colors.surface,
           borderRadius: BorderRadius.circular(999),
@@ -295,14 +357,14 @@ class ArtistChip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             CoverArt(
-              filePath: artist.coverPath,
-              size: 30,
+              url: artist.coverUrl,
+              size: 32,
               radius: 999,
               icon: Icons.person_rounded,
             ),
             const SizedBox(width: 9),
             Text(
-              artist.displayName,
+              artist.name,
               style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),
             ),
             const SizedBox(width: 6),
@@ -312,6 +374,48 @@ class ArtistChip extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class PlaylistCard extends StatelessWidget {
+  const PlaylistCard({
+    super.key,
+    required this.playlist,
+    required this.onTap,
+  });
+
+  final RemotePlaylist playlist;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.rill;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CoverArt(
+            url: playlist.coverUrl,
+            radius: 16,
+            icon: Icons.queue_music_rounded,
+          ),
+          const SizedBox(height: 10),
+          Text(
+            playlist.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            '${playlist.songCount} 首歌曲',
+            style: TextStyle(fontSize: 12, color: colors.muted),
+          ),
+        ],
       ),
     );
   }
@@ -328,6 +432,9 @@ class SongRow extends StatelessWidget {
     this.trailing,
     this.starred = false,
     this.onToggleStar,
+    this.onAddToPlaylist,
+    this.onRemoveFromPlaylist,
+    this.onOpenPlayer,
   });
 
   final Track track;
@@ -338,6 +445,9 @@ class SongRow extends StatelessWidget {
   final Widget? trailing;
   final bool starred;
   final VoidCallback? onToggleStar;
+  final VoidCallback? onAddToPlaylist;
+  final VoidCallback? onRemoveFromPlaylist;
+  final VoidCallback? onOpenPlayer;
 
   @override
   Widget build(BuildContext context) {
@@ -346,85 +456,133 @@ class SongRow extends StatelessWidget {
       (player) => player.current?.id == track.id,
     );
 
-    return InkWell(
-      onTap: onPlay ?? () => context.read<PlayerController>().playTrack(track),
-      borderRadius: BorderRadius.circular(10),
-      hoverColor: colors.surfaceAlt.withValues(alpha: 0.7),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-        child: Row(
-          children: [
-            if (leading != null) ...[
-              SizedBox(width: 26, child: leading),
-              const SizedBox(width: 4),
-            ] else if (showCover) ...[
-              CoverArt(
-                filePath: track.coverPath,
-                url: track.coverUrl,
-                size: 44,
-                radius: 9,
-              ),
-              const SizedBox(width: 13),
-            ],
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    track.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w500,
-                      color: isCurrent ? colors.accent : colors.ink,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    showAlbum
-                        ? '${track.displayArtist} · ${track.displayAlbum}'
-                        : track.displayArtist,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11.8, color: colors.muted),
-                  ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 1),
+      child: Material(
+        color: isCurrent
+            ? colors.accentSoft.withValues(alpha: 0.45)
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          onTap: onPlay ?? () => context.read<PlayerController>().playTrack(track),
+          borderRadius: BorderRadius.circular(14),
+          hoverColor: colors.surfaceAlt.withValues(alpha: 0.7),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: Row(
+              children: [
+                if (leading != null) ...[
+                  SizedBox(width: 28, child: leading),
+                  const SizedBox(width: 6),
+                ] else if (showCover) ...[
+                  CoverArt(url: track.coverUrl, size: 46, radius: 10),
+                  const SizedBox(width: 13),
                 ],
-              ),
-            ),
-            if (track.isPreview)
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: _PreviewTag(),
-              ),
-            if (trailing != null)
-              trailing!
-            else ...[
-              if (onToggleStar != null)
-                IconButton(
-                  tooltip: starred ? '取消喜欢' : '喜欢',
-                  onPressed: onToggleStar,
-                  visualDensity: VisualDensity.compact,
-                  constraints: const BoxConstraints.tightFor(
-                    width: 32,
-                    height: 32,
-                  ),
-                  icon: Icon(
-                    starred ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                    size: 16,
-                    color: starred ? colors.accent : colors.muted,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          if (isCurrent) ...[
+                            Icon(
+                              Icons.graphic_eq_rounded,
+                              size: 15,
+                              color: colors.accent,
+                            ),
+                            const SizedBox(width: 6),
+                          ],
+                          Expanded(
+                            child: Text(
+                              track.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13.8,
+                                fontWeight: FontWeight.w500,
+                                color: isCurrent ? colors.accent : colors.ink,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        showAlbum
+                            ? '${track.displayArtist} · ${track.displayAlbum}'
+                            : track.displayArtist,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 11.8, color: colors.muted),
+                      ),
+                    ],
                   ),
                 ),
-              Text(
-                formatDuration(track.duration),
-                style: TextStyle(fontSize: 12, color: colors.muted),
-              ),
-              const SizedBox(width: 2),
-              _SongMenu(track: track),
-            ],
-          ],
+                if (track.isPreview) _PreviewTag(),
+                if (trailing != null)
+                  trailing!
+                else ...[
+                  if (onToggleStar != null)
+                    _HeartButton(
+                      starred: starred,
+                      onPressed: onToggleStar!,
+                    ),
+                  Text(
+                    formatDuration(track.duration),
+                    style: TextStyle(fontSize: 12, color: colors.muted),
+                  ),
+                  _SongMenu(
+                    track: track,
+                    onAddToPlaylist: onAddToPlaylist,
+                    onRemoveFromPlaylist: onRemoveFromPlaylist,
+                    onOpenPlayer: onOpenPlayer,
+                  ),
+                ],
+              ],
+            ),
+          ),
         ),
       ),
+    );
+  }
+}
+
+class _HeartButton extends StatelessWidget {
+  const _HeartButton({
+    required this.starred,
+    required this.onPressed,
+    this.filledBackground = false,
+  });
+
+  final bool starred;
+  final VoidCallback onPressed;
+  final bool filledBackground;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.rill;
+    final icon = Icon(
+      starred ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+      size: 16,
+      color: starred ? colors.accent : colors.muted,
+    );
+    if (filledBackground) {
+      return Material(
+        color: const Color(0x73000000),
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          child: SizedBox(width: 34, height: 34, child: icon),
+        ),
+      );
+    }
+    return IconButton(
+      tooltip: starred ? '取消喜欢' : '喜欢',
+      onPressed: onPressed,
+      visualDensity: VisualDensity.compact,
+      constraints: const BoxConstraints.tightFor(width: 34, height: 34),
+      icon: icon,
     );
   }
 }
@@ -434,6 +592,7 @@ class _PreviewTag extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.rill;
     return Container(
+      margin: const EdgeInsets.only(right: 6),
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
         color: colors.surfaceAlt,
@@ -448,9 +607,17 @@ class _PreviewTag extends StatelessWidget {
 }
 
 class _SongMenu extends StatelessWidget {
-  const _SongMenu({required this.track});
+  const _SongMenu({
+    required this.track,
+    this.onAddToPlaylist,
+    this.onRemoveFromPlaylist,
+    this.onOpenPlayer,
+  });
 
   final Track track;
+  final VoidCallback? onAddToPlaylist;
+  final VoidCallback? onRemoveFromPlaylist;
+  final VoidCallback? onOpenPlayer;
 
   @override
   Widget build(BuildContext context) {
@@ -458,7 +625,7 @@ class _SongMenu extends StatelessWidget {
       tooltip: '更多',
       icon: Icon(Icons.more_horiz_rounded, size: 18),
       padding: EdgeInsets.zero,
-      constraints: const BoxConstraints(minWidth: 150),
+      constraints: const BoxConstraints(minWidth: 164),
       onSelected: (value) {
         final player = context.read<PlayerController>();
         switch (value) {
@@ -466,41 +633,61 @@ class _SongMenu extends StatelessWidget {
             player.addToQueue(track, playNext: true);
           case 'queue':
             player.addToQueue(track);
+          case 'playlist':
+            onAddToPlaylist?.call();
+          case 'remove':
+            onRemoveFromPlaylist?.call();
           case 'player':
-            openPlayer(context);
+            (onOpenPlayer ?? () => openPlayer(context)).call();
         }
       },
-      itemBuilder: (context) => const [
-        PopupMenuItem(
+      itemBuilder: (context) => [
+        const PopupMenuItem(
           value: 'next',
-          child: Row(
-            children: [
-              Icon(Icons.playlist_play_rounded, size: 18),
-              SizedBox(width: 10),
-              Text('下一首播放'),
-            ],
-          ),
+          child: _MenuLine(icon: Icons.playlist_play_rounded, text: '下一首播放'),
         ),
-        PopupMenuItem(
+        const PopupMenuItem(
           value: 'queue',
-          child: Row(
-            children: [
-              Icon(Icons.queue_music_rounded, size: 18),
-              SizedBox(width: 10),
-              Text('加入播放队列'),
-            ],
-          ),
+          child: _MenuLine(icon: Icons.queue_music_rounded, text: '加入播放队列'),
         ),
-        PopupMenuItem(
+        if (onAddToPlaylist != null)
+          const PopupMenuItem(
+            value: 'playlist',
+            child: _MenuLine(
+              icon: Icons.playlist_add_rounded,
+              text: '添加到歌单',
+            ),
+          ),
+        if (onRemoveFromPlaylist != null)
+          const PopupMenuItem(
+            value: 'remove',
+            child: _MenuLine(
+              icon: Icons.playlist_remove_rounded,
+              text: '从歌单移除',
+            ),
+          ),
+        const PopupMenuItem(
           value: 'player',
-          child: Row(
-            children: [
-              Icon(Icons.lyrics_outlined, size: 18),
-              SizedBox(width: 10),
-              Text('打开播放页'),
-            ],
-          ),
+          child: _MenuLine(icon: Icons.lyrics_outlined, text: '打开播放页'),
         ),
+      ],
+    );
+  }
+}
+
+class _MenuLine extends StatelessWidget {
+  const _MenuLine({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, size: 18),
+        const SizedBox(width: 10),
+        Text(text),
       ],
     );
   }

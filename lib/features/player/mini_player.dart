@@ -38,7 +38,6 @@ class MiniPlayer extends StatelessWidget {
                   child: Row(
                     children: [
                       CoverArt(
-                        filePath: track.coverPath,
                         url: track.coverUrl,
                         size: 44,
                         radius: 9,

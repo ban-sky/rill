@@ -1,13 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:rill/core/theme/context_ext.dart';
-import 'package:rill/features/home/home_screen.dart';
-import 'package:rill/features/library/library_screen.dart';
-import 'package:rill/features/online/online_screen.dart';
-import 'package:rill/features/player/mini_player.dart';
-import 'package:rill/features/servers/servers_screen.dart';
-import 'package:rill/features/settings/settings_screen.dart';
-import 'package:rill/server/server_service.dart';
+
+import '../../core/theme/context_ext.dart';
+import '../../state/remote_library_controller.dart';
+import '../discover/discover_screen.dart';
+import '../library/library_screen.dart';
+import '../player/mini_player.dart';
+import '../playlists/playlists_screen.dart';
+import '../search/search_screen.dart';
+import '../servers/server_screen.dart';
+import '../settings/settings_screen.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
@@ -19,262 +21,168 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _index = 0;
 
+  static const _pages = <Widget>[
+    DiscoverScreen(),
+    LibraryScreen(),
+    PlaylistsScreen(),
+    SearchScreen(),
+    SettingsScreen(),
+  ];
+
+  static const _items = <_NavItem>[
+    _NavItem(Icons.explore_outlined, Icons.explore_rounded, '发现'),
+    _NavItem(Icons.library_music_outlined, Icons.library_music_rounded, '资料库'),
+    _NavItem(Icons.queue_music_outlined, Icons.queue_music_rounded, '歌单'),
+    _NavItem(Icons.search_outlined, Icons.search_rounded, '搜索'),
+    _NavItem(Icons.tune_outlined, Icons.tune_rounded, '设置'),
+  ];
+
   void _select(int index) {
-    if (_index == index) return;
-    FocusScope.of(context).unfocus();
+    if (index == _index) return;
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() => _index = index);
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.rill;
-    final pages = <Widget>[
-      HomeScreen(
-        onOpenSettings: () => _select(4),
-        onOpenLibrary: () => _select(1),
-      ),
-      LibraryScreen(onOpenSettings: () => _select(4)),
-      const ServersScreen(),
-      OnlineScreen(onOpenSettings: () => _select(4)),
-      const SettingsScreen(),
-    ];
-
-    return Scaffold(
-      backgroundColor: colors.canvas,
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final wide = constraints.maxWidth >= 900;
-          if (wide) {
-            return Row(
-              children: [
-                _DesktopRail(index: _index, onSelect: _select),
-                Expanded(
-                  child: Column(
-                    children: [
-                      Expanded(
-                        child: IndexedStack(index: _index, children: pages),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-                        child: const MiniPlayer(),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            );
-          }
-          return SafeArea(
-            bottom: false,
-            child: Column(
-              children: [
-                Expanded(
-                  child: IndexedStack(index: _index, children: pages),
-                ),
-                const MiniPlayer(),
-              ],
-            ),
-          );
-        },
-      ),
-      bottomNavigationBar: LayoutBuilder(
-        builder: (context, constraints) {
-          if (constraints.maxWidth >= 900) return const SizedBox.shrink();
-          return NavigationBar(
-            selectedIndex: _index,
-            onDestinationSelected: _select,
-            height: 62,
-            backgroundColor: colors.surface,
-            surfaceTintColor: Colors.transparent,
-            indicatorColor: colors.accentSoft,
-            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-            destinations: const [
-              NavigationDestination(
-                icon: Icon(Icons.home_outlined, size: 21),
-                selectedIcon: Icon(Icons.home_rounded, size: 21),
-                label: '首页',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.library_music_outlined, size: 21),
-                selectedIcon: Icon(Icons.library_music_rounded, size: 21),
-                label: '曲库',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.dns_outlined, size: 21),
-                selectedIcon: Icon(Icons.dns_rounded, size: 21),
-                label: '服务器',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.public_outlined, size: 21),
-                selectedIcon: Icon(Icons.public_rounded, size: 21),
-                label: '在线',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.tune_outlined, size: 21),
-                selectedIcon: Icon(Icons.tune_rounded, size: 21),
-                label: '设置',
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _DesktopRail extends StatelessWidget {
-  const _DesktopRail({required this.index, required this.onSelect});
-
-  final int index;
-  final ValueChanged<int> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.rill;
-    final server = context.watch<ServerService>();
-    return Container(
-      width: 216,
-      decoration: BoxDecoration(
-        color: colors.canvas,
-        border: Border(right: BorderSide(color: colors.line)),
-      ),
-      child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    final remote = context.watch<RemoteLibraryController>();
+    if (!remote.hasServers) {
+      return const _WelcomeScreen();
+    }
+    final desktop = MediaQuery.sizeOf(context).width >= 920;
+    if (!desktop) {
+      return Scaffold(
+        backgroundColor: colors.canvas,
+        body: SafeArea(
+          bottom: false,
+          child: IndexedStack(index: _index, children: _pages),
+        ),
+        bottomNavigationBar: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 30, 20, 34),
-              child: Row(
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: colors.accent,
-                      borderRadius: BorderRadius.circular(11),
+            const MiniPlayer(),
+            Container(
+              decoration: BoxDecoration(
+                color: colors.surface,
+                border: Border(top: BorderSide(color: colors.line)),
+              ),
+              child: NavigationBar(
+                height: 62,
+                selectedIndex: _index,
+                onDestinationSelected: _select,
+                destinations: [
+                  for (final item in _items)
+                    NavigationDestination(
+                      icon: Icon(item.icon, size: 22),
+                      selectedIcon: Icon(item.selectedIcon, size: 22),
+                      label: item.label,
                     ),
-                    child: Icon(
-                      Icons.graphic_eq_rounded,
-                      size: 20,
-                      color: colors.onAccent,
-                    ),
-                  ),
-                  const SizedBox(width: 11),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '溪音',
-                        style: TextStyle(
-                          color: colors.ink,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 1.8,
-                        ),
-                      ),
-                      Text(
-                        'RILL',
-                        style: TextStyle(
-                          fontSize: 8.5,
-                          letterSpacing: 2.6,
-                          color: colors.muted,
-                        ),
-                      ),
-                    ],
-                  ),
                 ],
-              ),
-            ),
-            _RailItem(
-              icon: Icons.home_outlined,
-              selectedIcon: Icons.home_rounded,
-              label: '首页',
-              selected: index == 0,
-              onTap: () => onSelect(0),
-            ),
-            _RailItem(
-              icon: Icons.library_music_outlined,
-              selectedIcon: Icons.library_music_rounded,
-              label: '曲库',
-              selected: index == 1,
-              onTap: () => onSelect(1),
-            ),
-            _RailItem(
-              icon: Icons.dns_outlined,
-              selectedIcon: Icons.dns_rounded,
-              label: '服务器',
-              selected: index == 2,
-              onTap: () => onSelect(2),
-            ),
-            _RailItem(
-              icon: Icons.public_outlined,
-              selectedIcon: Icons.public_rounded,
-              label: '在线',
-              selected: index == 3,
-              onTap: () => onSelect(3),
-            ),
-            _RailItem(
-              icon: Icons.tune_outlined,
-              selectedIcon: Icons.tune_rounded,
-              label: '设置',
-              selected: index == 4,
-              onTap: () => onSelect(4),
-            ),
-            const Spacer(),
-            if (server.isRunning || server.isStarting)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 20, 14),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: colors.accent,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 7),
-                    Expanded(
-                      child: Text(
-                        server.isStarting ? '串流启动中…' : '串流已开启',
-                        style: TextStyle(fontSize: 10.5, color: colors.muted),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 4, 20, 22),
-              child: Text(
-                '本地优先 · 安静听歌',
-                style: TextStyle(
-                  fontSize: 10,
-                  letterSpacing: 0.3,
-                  color: colors.muted.withValues(alpha: 0.75),
-                ),
               ),
             ),
           ],
         ),
+      );
+    }
+    return Scaffold(
+      backgroundColor: colors.canvas,
+      body: Row(
+        children: [
+          SizedBox(
+            width: 222,
+            child: SafeArea(
+              right: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 26),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: colors.accent,
+                            borderRadius: BorderRadius.circular(11),
+                          ),
+                          child: Icon(Icons.graphic_eq_rounded, color: colors.onAccent, size: 20),
+                        ),
+                        const SizedBox(width: 10),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('溪音', style: TextStyle(color: colors.ink, fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: 1)),
+                            Text('RILL', style: TextStyle(color: colors.muted, fontSize: 8.5, letterSpacing: 2.2)),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  for (var index = 0; index < _items.length; index++)
+                    _RailItem(
+                      item: _items[index],
+                      selected: _index == index,
+                      onTap: () => _select(index),
+                    ),
+                  const Spacer(),
+                  if (remote.active != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                      child: InkWell(
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(builder: (_) => const ServersScreen()),
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: colors.surface,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: colors.line),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(Icons.dns_rounded, size: 15, color: colors.accent),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  remote.active!.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(color: colors.muted, fontSize: 11),
+                                ),
+                              ),
+                              Icon(Icons.unfold_more_rounded, size: 14, color: colors.muted),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          VerticalDivider(width: 1, color: colors.line),
+          Expanded(
+            child: Column(
+              children: [
+                Expanded(child: IndexedStack(index: _index, children: _pages)),
+                const MiniPlayer(),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
 class _RailItem extends StatelessWidget {
-  const _RailItem({
-    required this.icon,
-    required this.selectedIcon,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
+  const _RailItem({required this.item, required this.selected, required this.onTap});
 
-  final IconData icon;
-  final IconData selectedIcon;
-  final String label;
+  final _NavItem item;
   final bool selected;
   final VoidCallback onTap;
 
@@ -282,35 +190,135 @@ class _RailItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.rill;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 2, 14, 2),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
       child: Material(
         color: selected ? colors.accentSoft : Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(11),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(11),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Row(
               children: [
-                Icon(
-                  selected ? selectedIcon : icon,
-                  size: 18,
-                  color: selected ? colors.accent : colors.muted,
-                ),
-                const SizedBox(width: 12),
+                Icon(selected ? item.selectedIcon : item.icon, size: 19, color: selected ? colors.accent : colors.muted),
+                const SizedBox(width: 11),
                 Text(
-                  label,
+                  item.label,
                   style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                     color: selected ? colors.ink : colors.muted,
+                    fontSize: 13,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                   ),
                 ),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _NavItem {
+  const _NavItem(this.icon, this.selectedIcon, this.label);
+
+  final IconData icon;
+  final IconData selectedIcon;
+  final String label;
+}
+
+class _WelcomeScreen extends StatelessWidget {
+  const _WelcomeScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.rill;
+    final size = MediaQuery.sizeOf(context);
+    return Scaffold(
+      backgroundColor: colors.canvas,
+      body: Stack(
+        children: [
+          Positioned(
+            top: -160,
+            right: -120,
+            child: Container(
+              width: 420,
+              height: 420,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(colors: [colors.accent.withValues(alpha: 0.22), colors.canvas.withValues(alpha: 0)]),
+              ),
+            ),
+          ),
+          Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(28),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 460),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 58,
+                      height: 58,
+                      decoration: BoxDecoration(color: colors.accent, borderRadius: BorderRadius.circular(18)),
+                      child: Icon(Icons.graphic_eq_rounded, color: colors.onAccent, size: 32),
+                    ),
+                    const SizedBox(height: 26),
+                    Text('溪音 Rill', style: TextStyle(color: colors.ink, fontSize: size.width > 700 ? 42 : 34, fontWeight: FontWeight.w700, letterSpacing: 1)),
+                    const SizedBox(height: 10),
+                    Text(
+                      '连接你的音乐服务器，安静地听。',
+                      style: TextStyle(color: colors.muted, fontSize: 15, height: 1.6),
+                    ),
+                    const SizedBox(height: 28),
+                    const _WelcomePoint(icon: Icons.dns_outlined, text: 'Navidrome、Airsonic、Subsonic'),
+                    const _WelcomePoint(icon: Icons.lyrics_outlined, text: '逐行滚动的歌词'),
+                    const _WelcomePoint(icon: Icons.queue_music_rounded, text: '歌单、收藏与完整曲库'),
+                    const SizedBox(height: 30),
+                    FilledButton.icon(
+                      onPressed: () => showAddServerDialog(context),
+                      icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                      label: const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                        child: Text('连接媒体服务器'),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      'Rill 不扫描本地文件，也不存储音乐；只作为你的媒体服务器客户端。',
+                      style: TextStyle(color: colors.muted, fontSize: 11, height: 1.6),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WelcomePoint extends StatelessWidget {
+  const _WelcomePoint({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.rill;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: [
+          Icon(icon, size: 17, color: colors.accent),
+          const SizedBox(width: 10),
+          Text(text, style: TextStyle(color: colors.muted, fontSize: 13)),
+        ],
       ),
     );
   }
