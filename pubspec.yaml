@@ -1,7 +1,7 @@
 name: rill
 description: "溪音 Rill — 极简的音乐媒体服务器播放器，支持 Windows 与 Android。"
 publish_to: "none"
-version: 1.0.1+2
+version: 1.0.2+3
 
 environment:
   sdk: ">=3.14.0 <4.0.0"

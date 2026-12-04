@@ -741,8 +741,10 @@ class _LyricsPanelState extends State<_LyricsPanel> {
           return GestureDetector(
             onTap: line.time == null ? null : () => context.read<PlayerController>().seek(line.time!),
             behavior: HitTestBehavior.opaque,
-            child: Center(
-              child: Column(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 24),
+              child: Center(
+                child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   AnimatedDefaultTextStyle(
@@ -772,7 +774,8 @@ class _LyricsPanelState extends State<_LyricsPanel> {
                 ],
               ),
             ),
-          );
+          ),
+        );
         },
       ),
     );

@@ -1,7 +1,7 @@
 # 溪音 Rill Beta
 只连接音乐媒体服务器的 Windows / Android 播放器。连接 Navidrome、Airsonic 或兼容 Subsonic API 的服务器，浏览歌曲、专辑、艺人和歌单，按需下载，并跟随滚动歌词。
 
-> 当前：`1.0.1 Beta` · Flutter 3.50.1 · MIT License
+> 当前：`1.0.2 Beta` · Flutter 3.50.1 · MIT License
 
 ## 测试版规则
 
@@ -10,7 +10,7 @@
 - 每次发布测试版时删除更早的测试版 Release 与 Tag，仅保留当前版本。
 - 之后的测试版继续以 `[release]` 提交信息触发构建；正式版另行切换到 `1.0.0` 正式命名。
 
-从旧的 `1.2.x` 测试版切换时，内置更新不会降级到 `1.0.1 Beta`，请手动下载安装。Android 覆盖安装依赖同一签名；若提示签名冲突，先卸载旧版。
+从旧的 `1.2.x` 测试版切换时，内置更新不会降级到 `1.0.2 Beta`，请手动下载安装。Android 覆盖安装依赖同一签名；若提示签名冲突，先卸载旧版。
 
 ## 功能
 
@@ -59,7 +59,7 @@ flutter build apk --release
 Windows 安装包：
 
 ```bash
-iscc /DMyAppVersion=1.0.1 /DMyAppBuild=2 installer/rill.iss
+iscc /DMyAppVersion=1.0.2 /DMyAppBuild=3 installer/rill.iss
 ```
 
 安装向导仅含简体中文（`installer/ChineseSimplified.isl`）。
