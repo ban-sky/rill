@@ -3,13 +3,10 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/context_ext.dart';
-import '../../core/utils/format.dart';
-import '../../data/services/stream_cache_service.dart';
 import '../../data/services/update_service.dart';
 import '../../state/remote_library_controller.dart';
 import '../../state/settings_controller.dart';
 import '../common/widgets.dart';
-import '../downloads/downloads_screen.dart';
 import '../servers/server_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -35,7 +32,6 @@ class SettingsScreen extends StatelessWidget {
                   ? Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('连接 Navidrome、Airsonic 或 Subsonic。', style: TextStyle(color: colors.muted)),
                         const SizedBox(height: 14),
                         FilledButton.icon(
                           onPressed: () => showAddServerDialog(context),
@@ -82,7 +78,6 @@ class SettingsScreen extends StatelessWidget {
                 onSelectionChanged: (value) => settings.setThemeMode(value.first),
               ),
             ),
-            const _CacheSection(),
             _Section(
               title: '歌词',
               child: Column(
@@ -266,104 +261,6 @@ class _UpdateSection extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Text('查看发布页', style: TextStyle(color: colors.accent, fontSize: 12)),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CacheSection extends StatelessWidget {
-  const _CacheSection();
-
-  @override
-  Widget build(BuildContext context) {
-    final settings = context.watch<SettingsController>();
-    final cache = context.watch<StreamCacheService>();
-    final colors = context.rill;
-    const limits = [512, 1024, 2048, 4096, 8192];
-    final current = limits.contains(settings.streamCacheLimitMb)
-        ? settings.streamCacheLimitMb
-        : 1024;
-    return _Section(
-      title: '播放与缓存',
-      child: Column(
-        children: [
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
-            title: Text('边听边存', style: TextStyle(color: colors.ink, fontSize: 14)),
-            value: settings.streamCacheEnabled,
-            onChanged: settings.setStreamCacheEnabled,
-          ),
-          Row(
-            children: [
-              Text('缓存上限', style: TextStyle(color: colors.ink, fontSize: 14)),
-              const Spacer(),
-              DropdownButton<int>(
-                value: current,
-                underline: const SizedBox.shrink(),
-                items: [
-                  for (final mb in limits)
-                    DropdownMenuItem(value: mb, child: Text('$mb MB')),
-                ],
-                onChanged: (value) {
-                  if (value != null) settings.setStreamCacheLimitMb(value);
-                },
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: LinearProgressIndicator(
-              value: cache.usageRatio,
-              minHeight: 6,
-              backgroundColor: colors.surfaceAlt,
-            ),
-          ),
-          const SizedBox(height: 7),
-          Row(
-            children: [
-              Text(
-                '${formatBytes(cache.usageBytes)} / ${cache.limitMb} MB',
-                style: TextStyle(color: colors.muted, fontSize: 11.5),
-              ),
-              const Spacer(),
-              TextButton(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => Scaffold(
-                      appBar: AppBar(title: const Text('下载管理')),
-                      body: const DownloadsScreen(),
-                    ),
-                  ),
-                ),
-                child: const Text('管理'),
-              ),
-              TextButton(
-                onPressed: () async {
-                  final confirmed = await showDialog<bool>(
-                    context: context,
-                    builder: (context) => AlertDialog(
-                      title: const Text('清空缓存'),
-                      content: const Text('删除全部已缓存的歌曲？'),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(context, false),
-                          child: const Text('取消'),
-                        ),
-                        FilledButton(
-                          onPressed: () => Navigator.pop(context, true),
-                          child: const Text('清空'),
-                        ),
-                      ],
-                    ),
-                  );
-                  if (confirmed == true) await cache.clear();
-                },
-                child: const Text('清空'),
-              ),
-            ],
           ),
         ],
       ),

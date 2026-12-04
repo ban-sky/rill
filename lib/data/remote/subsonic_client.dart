@@ -299,6 +299,16 @@ class SubsonicClient {
     await _get(starred ? 'star' : 'unstar', {'artistId': artist.id});
   }
 
+  Future<void> scrobble(Track track, {bool submission = true}) async {
+    final id = track.remoteId;
+    if (id == null || id.isEmpty) return;
+    await _get('scrobble', {
+      'id': id,
+      'submission': submission.toString(),
+      'time': DateTime.now().millisecondsSinceEpoch.toString(),
+    });
+  }
+
   Future<Map<String, dynamic>> _get(
     String method, [
     Map<String, dynamic>? params,

@@ -43,7 +43,14 @@ class MiniPlayer extends StatelessWidget {
                       padding: const EdgeInsets.fromLTRB(8, 6, 6, 6),
                       child: Row(
                         children: [
-                          CoverArt(url: track.coverUrl, size: 42, radius: 10),
+                          CoverArt(
+                            url: track.coverUrl,
+                            artist: track.displayArtist,
+                            album: track.displayAlbum,
+                            title: track.title,
+                            size: 42,
+                            radius: 10,
+                          ),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Column(

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:rill/core/theme/context_ext.dart';
 import 'package:rill/core/utils/format.dart';
 import 'package:rill/data/remote/remote_media.dart';
+import 'package:rill/data/services/download_service.dart';
 import 'package:rill/features/common/widgets.dart';
 import 'package:rill/features/library/artist_screen.dart';
 import 'package:rill/features/playlists/add_to_playlist.dart';
@@ -126,6 +127,8 @@ class _AlbumBody extends StatelessWidget {
                         tag: 'album-${album.id}',
                         child: CoverArt(
                           url: album.coverUrl ?? fallback?.coverUrl,
+                          artist: album.artist,
+                          album: album.name,
                           size: 220,
                           radius: 22,
                         ),
@@ -157,6 +160,8 @@ class _AlbumBody extends StatelessWidget {
                         tag: 'album-${album.id}',
                         child: CoverArt(
                           url: album.coverUrl ?? fallback?.coverUrl,
+                          artist: album.artist,
+                          album: album.name,
                           size: 220,
                           radius: 22,
                         ),
@@ -189,9 +194,30 @@ class _AlbumBody extends StatelessWidget {
                   const EmptyState(
                     icon: Icons.music_off_rounded,
                     title: '这张专辑没有可播放的歌曲',
-                    description: '服务器可能没有返回歌曲列表。',
                   )
                 else
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 4, 8, 2),
+                    child: Row(
+                      children: [
+                        Text('歌曲', style: TextStyle(color: colors.muted, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                        const Spacer(),
+                        TextButton.icon(
+                          onPressed: () async {
+                            try {
+                              await context.read<DownloadService>().downloadAll(songs);
+                              if (context.mounted) showRillSnack(context, '已加入下载');
+                            } catch (error) {
+                              if (context.mounted) showRillSnack(context, '$error');
+                            }
+                          },
+                          icon: const Icon(Icons.download_rounded, size: 17),
+                          label: const Text('下载全部'),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (songs.isNotEmpty)
                   for (var index = 0; index < songs.length; index++)
                     SongRow(
                       track: songs[index],

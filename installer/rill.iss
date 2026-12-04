@@ -1,9 +1,9 @@
-#define MyAppName "溪音 Rill"
+#define MyAppName "溪音 Rill Beta"
 #ifndef MyAppVersion
-  #define MyAppVersion "1.0.0"
+  #define MyAppVersion "1.0.1"
 #endif
 #ifndef MyAppBuild
-  #define MyAppBuild "1"
+  #define MyAppBuild "2"
 #endif
 #define MyAppPublisher "Rill"
 #define MyAppExeName "rill.exe"

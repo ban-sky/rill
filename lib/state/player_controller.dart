@@ -6,7 +6,7 @@ import 'package:media_kit/media_kit.dart' hide Track;
 import 'package:rill/data/models/lyrics.dart';
 import 'package:rill/data/models/track.dart';
 import 'package:rill/data/services/lyrics_service.dart';
-import 'package:rill/data/services/stream_cache_service.dart';
+import 'package:rill/data/services/download_service.dart';
 import 'package:rill/state/settings_controller.dart';
 
 enum RepeatMode { off, all, one }
@@ -15,10 +15,12 @@ class PlayerController extends ChangeNotifier {
   PlayerController({
     required SettingsController settings,
     required LyricsService lyricsService,
-    required StreamCacheService cache,
+    required DownloadService downloads,
+    Future<void> Function(Track track)? onTrackStarted,
   })  : _settings = settings,
         _lyricsService = lyricsService,
-        _cache = cache {
+        _downloads = downloads,
+        _onTrackStarted = onTrackStarted {
     _player = Player();
     _subscriptions.addAll(<StreamSubscription<dynamic>>[
       _player.stream.playing.listen((value) {
@@ -51,7 +53,8 @@ class PlayerController extends ChangeNotifier {
 
   final SettingsController _settings;
   final LyricsService _lyricsService;
-  final StreamCacheService _cache;
+  final DownloadService _downloads;
+  final Future<void> Function(Track track)? _onTrackStarted;
   late final Player _player;
   final List<StreamSubscription<dynamic>> _subscriptions = [];
   final List<Track> _queue = [];
@@ -69,6 +72,9 @@ class PlayerController extends ChangeNotifier {
   Lyrics? _lyrics;
   bool _lyricsLoading = false;
   String? _error;
+  double _speed = 1.0;
+  Timer? _sleepTimer;
+  DateTime? _sleepAt;
 
   Track? get current => _current;
   List<Track> get queue => List.unmodifiable(_queue);
@@ -78,6 +84,14 @@ class PlayerController extends ChangeNotifier {
   bool get shuffle => _shuffle;
   RepeatMode get repeat => _repeat;
   double get volume => _volume;
+  double get speed => _speed;
+  Duration? get sleepRemaining {
+    final at = _sleepAt;
+    if (at == null) return null;
+    final left = at.difference(DateTime.now());
+    return left.isNegative ? Duration.zero : left;
+  }
+
   Duration get position => _position;
   Duration get duration => _duration > Duration.zero
       ? _duration
@@ -149,8 +163,7 @@ class PlayerController extends ChangeNotifier {
     _lyricsLoading = true;
     _notify();
 
-    _cache.setActive(track.id);
-    final uri = await _cache.playbackUri(track);
+    final uri = _downloads.localUri(track) ?? track.playUri ?? '';
     if (uri.isEmpty) {
       _error = '这首歌没有可播放的地址';
       _lyricsLoading = false;
@@ -161,6 +174,8 @@ class PlayerController extends ChangeNotifier {
     try {
       await _player.open(Media(uri), play: autoPlay);
       await _player.setVolume(_volume * 100);
+      await _player.setRate(_speed);
+      unawaited(_onTrackStarted?.call(track));
     } catch (error) {
       _error = '无法播放：$error';
       _notify();
@@ -219,6 +234,30 @@ class PlayerController extends ChangeNotifier {
     } else {
       await setVolume(_lastNonZeroVolume);
     }
+  }
+
+  Future<void> setSpeed(double value) async {
+    _speed = value.clamp(0.5, 2.0);
+    await _player.setRate(_speed);
+    _notify();
+  }
+
+  void setSleepTimer(Duration? duration) {
+    _sleepTimer?.cancel();
+    _sleepTimer = null;
+    if (duration == null || duration <= Duration.zero) {
+      _sleepAt = null;
+      _notify();
+      return;
+    }
+    _sleepAt = DateTime.now().add(duration);
+    _sleepTimer = Timer(duration, () async {
+      await pause();
+      _sleepAt = null;
+      _sleepTimer = null;
+      _notify();
+    });
+    _notify();
   }
 
   Future<void> reloadLyrics() async {
@@ -327,7 +366,6 @@ class PlayerController extends ChangeNotifier {
       if (_queue.isEmpty) {
         _current = null;
         _index = -1;
-        _cache.setActive(null);
         unawaited(_player.stop());
       } else {
         _index = index.clamp(0, _queue.length - 1);
@@ -359,7 +397,6 @@ class PlayerController extends ChangeNotifier {
     _queue.clear();
     _index = -1;
     _current = null;
-    _cache.setActive(null);
     _lyrics = null;
     _position = Duration.zero;
     _duration = Duration.zero;
@@ -379,7 +416,6 @@ class PlayerController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    _cache.setActive(null);
     for (final subscription in _subscriptions) {
       subscription.cancel();
     }

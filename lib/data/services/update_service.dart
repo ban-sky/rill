@@ -39,7 +39,7 @@ class UpdateService extends ChangeNotifier {
 
   final http.Client _http;
 
-  String currentVersion = '1.0.0';
+  String currentVersion = '1.0.1';
   UpdateInfo? available;
   String? error;
   bool checking = false;

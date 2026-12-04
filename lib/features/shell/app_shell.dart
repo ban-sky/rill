@@ -122,7 +122,7 @@ class _AppShellState extends State<AppShell> {
         child: Row(
           children: [
             SizedBox(
-              width: 232,
+              width: 248,
               child: _Sidebar(
                 section: _section,
                 libraryTab: _libraryTab,
@@ -253,7 +253,7 @@ class _Sidebar extends StatelessWidget {
           ),
           _SideItem(
             icon: Icons.download_done_outlined,
-            label: '下载管理',
+            label: '歌曲下载',
             selected: section == _DeskSection.downloads,
             onTap: () => onOpen(_DeskSection.downloads),
           ),

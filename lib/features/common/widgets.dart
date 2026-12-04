@@ -5,31 +5,94 @@ import 'package:rill/core/theme/context_ext.dart';
 import 'package:rill/core/utils/format.dart';
 import 'package:rill/data/models/track.dart';
 import 'package:rill/data/remote/remote_media.dart';
+import 'package:rill/data/services/artwork_service.dart';
+import 'package:rill/data/services/download_service.dart';
 import 'package:rill/features/player/player_screen.dart';
 import 'package:rill/state/player_controller.dart';
 
 /// Square artwork with a quiet gradient placeholder.
-class CoverArt extends StatelessWidget {
+class CoverArt extends StatefulWidget {
   const CoverArt({
     super.key,
     this.url,
     this.size,
     this.radius = 12,
     this.icon = Icons.graphic_eq_rounded,
+    this.artist,
+    this.album,
+    this.title,
+    this.artistImage = false,
   });
 
   final String? url;
   final double? size;
   final double radius;
   final IconData icon;
+  final String? artist;
+  final String? album;
+  final String? title;
+  final bool artistImage;
+
+  @override
+  State<CoverArt> createState() => _CoverArtState();
+}
+
+class _CoverArtState extends State<CoverArt> {
+  Future<String?>? _fallback;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _prepareFallback();
+  }
+
+  @override
+  void didUpdateWidget(covariant CoverArt oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.url != widget.url ||
+        oldWidget.artist != widget.artist ||
+        oldWidget.album != widget.album ||
+        oldWidget.title != widget.title ||
+        oldWidget.artistImage != widget.artistImage) {
+      _fallback = null;
+      _prepareFallback();
+    }
+  }
+
+  void _prepareFallback() {
+    if (_fallback != null) return;
+    if (widget.url != null && widget.url!.isNotEmpty) return;
+    if ((widget.artist ?? '').isEmpty) return;
+    final service = context.read<ArtworkService>();
+    _fallback = widget.artistImage
+        ? service.artistImage(widget.artist)
+        : service.albumCover(
+            artist: widget.artist,
+            album: widget.album,
+            title: widget.title,
+          );
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (_fallback == null) return _buildImage(context, widget.url);
+    return FutureBuilder<String?>(
+      future: _fallback,
+      builder: (context, snapshot) {
+        final url = (widget.url != null && widget.url!.isNotEmpty)
+            ? widget.url
+            : snapshot.data;
+        return _buildImage(context, url);
+      },
+    );
+  }
+
+  Widget _buildImage(BuildContext context, String? url) {
     final colors = context.rill;
     Widget image;
-    if (url != null && url!.isNotEmpty) {
+    if (url != null && url.isNotEmpty) {
       image = Image.network(
-        url!,
+        url,
         fit: BoxFit.cover,
         filterQuality: FilterQuality.medium,
         errorBuilder: (_, __, ___) => _placeholder(colors),
@@ -41,13 +104,13 @@ class CoverArt extends StatelessWidget {
     }
 
     final clipped = ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
+      borderRadius: BorderRadius.circular(widget.radius),
       child: image,
     );
-    if (size == null) {
+    if (widget.size == null) {
       return AspectRatio(aspectRatio: 1, child: clipped);
     }
-    return SizedBox(width: size, height: size, child: clipped);
+    return SizedBox(width: widget.size, height: widget.size, child: clipped);
   }
 
   Widget _placeholder(RillColors colors) {
@@ -61,9 +124,9 @@ class CoverArt extends StatelessWidget {
       ),
       child: Center(
         child: Icon(
-          icon,
+          widget.icon,
           color: colors.muted.withValues(alpha: 0.5),
-          size: (size ?? 120) * 0.28,
+          size: (widget.size ?? 120) * 0.28,
         ),
       ),
     );
@@ -251,6 +314,8 @@ class AlbumCard extends StatelessWidget {
             children: [
               CoverArt(
                 url: album.coverUrl,
+                artist: album.artist,
+                album: album.name,
                 radius: 16,
                 icon: Icons.album_rounded,
               ),
@@ -308,6 +373,8 @@ class ArtistCard extends StatelessWidget {
         children: [
           CoverArt(
             url: artist.coverUrl,
+            artist: artist.name,
+            artistImage: true,
             radius: 999,
             icon: Icons.person_rounded,
           ),
@@ -358,6 +425,8 @@ class ArtistChip extends StatelessWidget {
           children: [
             CoverArt(
               url: artist.coverUrl,
+              artist: artist.name,
+              artistImage: true,
               size: 32,
               radius: 999,
               icon: Icons.person_rounded,
@@ -468,15 +537,15 @@ class SongRow extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           hoverColor: colors.surfaceAlt.withValues(alpha: 0.7),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Row(
               children: [
                 if (leading != null) ...[
                   SizedBox(width: 28, child: leading),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 8),
                 ] else if (showCover) ...[
-                  CoverArt(url: track.coverUrl, size: 46, radius: 10),
-                  const SizedBox(width: 13),
+                  _SongCover(track: track, onPlay: onPlay),
+                  const SizedBox(width: 14),
                 ],
                 Expanded(
                   child: Column(
@@ -498,8 +567,8 @@ class SongRow extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 13.8,
-                                fontWeight: FontWeight.w500,
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w600,
                                 color: isCurrent ? colors.accent : colors.ink,
                               ),
                             ),
@@ -513,7 +582,7 @@ class SongRow extends StatelessWidget {
                             : track.displayArtist,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 11.8, color: colors.muted),
+                        style: TextStyle(fontSize: 13, color: colors.muted),
                       ),
                     ],
                   ),
@@ -542,6 +611,38 @@ class SongRow extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _SongCover extends StatelessWidget {
+  const _SongCover({required this.track, this.onPlay});
+
+  final Track track;
+  final VoidCallback? onPlay;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () {
+        final player = context.read<PlayerController>();
+        if (player.current?.id != track.id) {
+          if (onPlay != null) {
+            onPlay!();
+          } else {
+            player.playTrack(track);
+          }
+        }
+        openPlayer(context, lyrics: true);
+      },
+      child: CoverArt(
+        url: track.coverUrl,
+        artist: track.displayArtist,
+        album: track.displayAlbum,
+        title: track.title,
+        size: 56,
+        radius: 12,
       ),
     );
   }
@@ -621,12 +722,15 @@ class _SongMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final downloads = context.watch<DownloadService>();
+    final canDownload = (track.streamUrl?.isNotEmpty ?? false) && !downloads.isDownloaded(track.id);
+    final downloading = downloads.isDownloading(track.id);
     return PopupMenuButton<String>(
       tooltip: '更多',
-      icon: Icon(Icons.more_horiz_rounded, size: 18),
+      icon: const Icon(Icons.more_horiz_rounded, size: 20),
       padding: EdgeInsets.zero,
-      constraints: const BoxConstraints(minWidth: 164),
-      onSelected: (value) {
+      constraints: const BoxConstraints(minWidth: 172),
+      onSelected: (value) async {
         final player = context.read<PlayerController>();
         switch (value) {
           case 'next':
@@ -637,11 +741,28 @@ class _SongMenu extends StatelessWidget {
             onAddToPlaylist?.call();
           case 'remove':
             onRemoveFromPlaylist?.call();
+          case 'download':
+            try {
+              await context.read<DownloadService>().download(track);
+              if (context.mounted) showRillSnack(context, '已下载 ${track.title}');
+            } catch (error) {
+              if (context.mounted) showRillSnack(context, '$error');
+            }
           case 'player':
             (onOpenPlayer ?? () => openPlayer(context)).call();
         }
       },
       itemBuilder: (context) => [
+        if (canDownload)
+          const PopupMenuItem(
+            value: 'download',
+            child: _MenuLine(icon: Icons.download_rounded, text: '下载歌曲'),
+          ),
+        if (downloading)
+          const PopupMenuItem(
+            enabled: false,
+            child: _MenuLine(icon: Icons.downloading_rounded, text: '正在下载'),
+          ),
         const PopupMenuItem(
           value: 'next',
           child: _MenuLine(icon: Icons.playlist_play_rounded, text: '下一首播放'),

@@ -7,8 +7,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/theme/app_theme.dart';
 import 'core/utils/platform.dart';
+import 'data/services/artwork_service.dart';
+import 'data/services/download_service.dart';
 import 'data/services/lyrics_service.dart';
-import 'data/services/stream_cache_service.dart';
+import 'data/services/play_history_service.dart';
 import 'data/services/update_service.dart';
 import 'features/shell/app_shell.dart';
 import 'state/player_controller.dart';
@@ -25,11 +27,17 @@ Future<void> main() async {
     final prefs = await SharedPreferences.getInstance();
     final remote = RemoteLibraryController(prefs);
     await remote.load();
-    final cache = await StreamCacheService.create(settings);
+    final downloads = await DownloadService.create();
+    final artwork = ArtworkService();
+    final history = PlayHistoryService(prefs);
     final player = PlayerController(
       settings: settings,
       lyricsService: lyrics,
-      cache: cache,
+      downloads: downloads,
+      onTrackStarted: (track) async {
+        unawaited(remote.scrobble(track));
+        await history.record(track);
+      },
     );
     final updates = UpdateService();
 
@@ -38,7 +46,9 @@ Future<void> main() async {
         providers: [
           ChangeNotifierProvider.value(value: settings),
           Provider.value(value: lyrics),
-          ChangeNotifierProvider.value(value: cache),
+          ChangeNotifierProvider.value(value: downloads),
+          Provider.value(value: artwork),
+          ChangeNotifierProvider.value(value: history),
           ChangeNotifierProvider.value(value: remote),
           ChangeNotifierProvider.value(value: player),
           ChangeNotifierProvider.value(value: updates),

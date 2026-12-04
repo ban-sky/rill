@@ -11,8 +11,6 @@ class SettingsController extends ChangeNotifier {
   static const _kNetEase = 'lyrics_netease';
   static const _kLyricsOvh = 'lyrics_ovh';
   static const _kVolume = 'player_volume';
-  static const _kCacheEnabled = 'stream_cache_enabled';
-  static const _kCacheLimit = 'stream_cache_limit_mb';
 
   static Future<SettingsController> load() async {
     final prefs = await SharedPreferences.getInstance();
@@ -60,18 +58,4 @@ class SettingsController extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool get streamCacheEnabled => _prefs.getBool(_kCacheEnabled) ?? true;
-
-  Future<void> setStreamCacheEnabled(bool value) async {
-    await _prefs.setBool(_kCacheEnabled, value);
-    notifyListeners();
-  }
-
-  int get streamCacheLimitMb => (_prefs.getInt(_kCacheLimit) ?? 1024)
-      .clamp(128, 8192);
-
-  Future<void> setStreamCacheLimitMb(int value) async {
-    await _prefs.setInt(_kCacheLimit, value.clamp(128, 8192));
-    notifyListeners();
-  }
 }

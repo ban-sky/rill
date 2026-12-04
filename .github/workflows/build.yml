@@ -212,13 +212,15 @@ jobs:
           fi
           echo "version=$V" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-      - name: Remove pre-beta releases
-        if: steps.release.outputs.version == '1.0.0'
+      - name: Remove older beta releases
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
         run: |
-          for tag in v1.0.0 v1.1.0 v1.2.0 v1.2.1; do
-            gh release delete "$tag" --cleanup-tag -y || true
+          gh release list --limit 100 --json tagName --jq '.[].tagName' | while read -r old; do
+            if [ -n "$old" ] && [ "$old" != "$TAG" ]; then
+              gh release delete "$old" --cleanup-tag -y || true
+            fi
           done
 
       - name: Collect artifacts

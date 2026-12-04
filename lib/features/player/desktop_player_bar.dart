@@ -18,7 +18,7 @@ class DesktopPlayerBar extends StatelessWidget {
     final player = context.watch<PlayerController>();
     final track = player.current;
     return Container(
-      height: 78,
+      height: 86,
       decoration: BoxDecoration(
         color: colors.surface,
         border: Border(top: BorderSide(color: colors.line)),
@@ -37,11 +37,21 @@ class DesktopPlayerBar extends StatelessWidget {
           : Row(
               children: [
                 SizedBox(
-                  width: 230,
+                  width: 252,
                   child: Row(
                     children: [
-                      CoverArt(url: track.coverUrl, size: 46, radius: 9),
-                      const SizedBox(width: 11),
+                      GestureDetector(
+                        onTap: () => openPlayer(context, lyrics: true),
+                        child: CoverArt(
+                          url: track.coverUrl,
+                          artist: track.displayArtist,
+                          album: track.displayAlbum,
+                          title: track.title,
+                          size: 52,
+                          radius: 10,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
@@ -50,12 +60,12 @@ class DesktopPlayerBar extends StatelessWidget {
                             Text(track.title,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(color: colors.ink, fontSize: 13, fontWeight: FontWeight.w600)),
+                                style: TextStyle(color: colors.ink, fontSize: 14.5, fontWeight: FontWeight.w600)),
                             const SizedBox(height: 2),
                             Text(track.artist,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(color: colors.muted, fontSize: 11)),
+                                style: TextStyle(color: colors.muted, fontSize: 12)),
                           ],
                         ),
                       ),
@@ -157,7 +167,6 @@ class DesktopPlayerBar extends StatelessWidget {
                         ),
                       ],
                       _BarButton(icon: Icons.queue_music_rounded, onTap: () => showQueueSheet(context), size: 20),
-                      _BarButton(icon: Icons.lyrics_rounded, onTap: () => openPlayer(context), size: 20),
                       PopupMenuButton<String>(
                         tooltip: '更多',
                         icon: Icon(Icons.more_horiz_rounded, size: 20, color: colors.muted),

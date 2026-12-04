@@ -82,7 +82,7 @@ Future<void> showAddToPlaylistSheet(
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   child: Text(
-                    '服务器上还没有歌单，先新建一个吧。',
+                    '还没有歌单',
                     style: TextStyle(color: context.rill.muted, fontSize: 13),
                   ),
                 )

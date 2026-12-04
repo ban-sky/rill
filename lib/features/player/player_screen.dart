@@ -13,10 +13,10 @@ import '../../state/remote_library_controller.dart';
 import '../common/widgets.dart';
 import '../playlists/add_to_playlist.dart';
 
-void openPlayer(BuildContext context) {
+void openPlayer(BuildContext context, {bool lyrics = false}) {
   Navigator.of(context).push(
     PageRouteBuilder<void>(
-      pageBuilder: (_, animation, __) => const PlayerScreen(),
+      pageBuilder: (_, animation, __) => PlayerScreen(initialLyrics: lyrics),
       transitionsBuilder: (_, animation, __, child) {
         final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
         return SlideTransition(
@@ -30,7 +30,9 @@ void openPlayer(BuildContext context) {
 }
 
 class PlayerScreen extends StatefulWidget {
-  const PlayerScreen({super.key});
+  const PlayerScreen({super.key, this.initialLyrics = false});
+
+  final bool initialLyrics;
 
   @override
   State<PlayerScreen> createState() => _PlayerScreenState();
@@ -38,7 +40,7 @@ class PlayerScreen extends StatefulWidget {
 
 class _PlayerScreenState extends State<PlayerScreen> {
   double? _dragValue;
-  bool _lyricsMode = false;
+  late bool _lyricsMode = widget.initialLyrics;
 
   void _seekTo(double value, PlayerController player) {
     player.seek(Duration(milliseconds: (value * player.duration.inMilliseconds).round()));
@@ -61,41 +63,52 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 ? _EmptyPlayer(onClose: () => Navigator.of(context).maybePop())
                 : Column(
                     children: [
-                      _PlayerHeader(player: player, lyricsMode: _lyricsMode, onToggleLyrics: () => setState(() => _lyricsMode = !_lyricsMode)),
+                      _PlayerHeader(
+                        player: player,
+                        lyricsMode: _lyricsMode,
+                        onBack: () {
+                          if (_lyricsMode) {
+                            setState(() => _lyricsMode = false);
+                          } else {
+                            Navigator.of(context).maybePop();
+                          }
+                        },
+                      ),
                       Expanded(
-                        child: wide
-                            ? _WidePlayer(
-                                player: player,
-                                dragValue: _dragValue,
-                                onDrag: (value) => setState(() => _dragValue = value),
-                                onDragEnd: (value) => _seekTo(value, player),
-                              )
-                            : AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 280),
-                                switchInCurve: Curves.easeOutCubic,
-                                switchOutCurve: Curves.easeInCubic,
-                                child: _lyricsMode
-                                    ? _LyricsPanel(
-                                        key: const ValueKey('lyrics'),
-                                        lyrics: player.lyrics,
-                                        loading: player.lyricsLoading,
-                                        position: player.position,
-                                        onRetry: player.reloadLyrics,
-                                        fullScreen: true,
-                                      )
-                                    : _ArtworkPanel(
-                                        key: const ValueKey('artwork'),
-                                        player: player,
-                                      ),
-                              ),
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 280),
+                          switchInCurve: Curves.easeOutCubic,
+                          switchOutCurve: Curves.easeInCubic,
+                          child: _lyricsMode
+                              ? _LyricsPanel(
+                                  key: const ValueKey('lyrics'),
+                                  lyrics: player.lyrics,
+                                  loading: player.lyricsLoading,
+                                  position: player.position,
+                                  onRetry: player.reloadLyrics,
+                                  fullScreen: true,
+                                )
+                              : wide
+                                  ? _WidePlayer(
+                                      key: const ValueKey('wide'),
+                                      player: player,
+                                      dragValue: _dragValue,
+                                      onDrag: (value) => setState(() => _dragValue = value),
+                                      onDragEnd: (value) => _seekTo(value, player),
+                                      onOpenLyrics: () => setState(() => _lyricsMode = true),
+                                    )
+                                  : _ArtworkPanel(
+                                      key: const ValueKey('artwork'),
+                                      player: player,
+                                      onOpenLyrics: () => setState(() => _lyricsMode = true),
+                                    ),
+                        ),
                       ),
                       _BottomSection(
                         player: player,
                         dragValue: _dragValue,
                         onDrag: (value) => setState(() => _dragValue = value),
                         onDragEnd: (value) => _seekTo(value, player),
-                        lyricsMode: _lyricsMode,
-                        onToggleLyrics: () => setState(() => _lyricsMode = !_lyricsMode),
                       ),
                     ],
                   ),
@@ -168,27 +181,27 @@ class _AmbientBackground extends StatelessWidget {
 }
 
 class _PlayerHeader extends StatelessWidget {
-  const _PlayerHeader({required this.player, required this.lyricsMode, required this.onToggleLyrics});
+  const _PlayerHeader({required this.player, required this.lyricsMode, required this.onBack});
 
   final PlayerController player;
   final bool lyricsMode;
-  final VoidCallback onToggleLyrics;
+  final VoidCallback onBack;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 14, 2),
+      padding: const EdgeInsets.fromLTRB(12, 4, 10, 2),
       child: Row(
         children: [
           IconButton(
-            tooltip: '收起',
-            onPressed: () => Navigator.of(context).maybePop(),
-            icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 28, color: Colors.white),
+            tooltip: lyricsMode ? '返回封面' : '收起',
+            onPressed: onBack,
+            icon: Icon(lyricsMode ? Icons.arrow_back_rounded : Icons.keyboard_arrow_down_rounded, size: 26, color: Colors.white),
           ),
           Expanded(
             child: Column(
               children: [
-                const Text('正在播放', style: TextStyle(color: Colors.white70, fontSize: 11, letterSpacing: 1.2)),
+                Text(lyricsMode ? '歌词' : '正在播放', style: const TextStyle(color: Colors.white70, fontSize: 11.5, letterSpacing: 1.2)),
                 const SizedBox(height: 3),
                 Text(
                   (player.current?.provider ?? '').isNotEmpty ? player.current!.provider! : '溪音 Rill',
@@ -199,10 +212,39 @@ class _PlayerHeader extends StatelessWidget {
               ],
             ),
           ),
-          IconButton(
-            tooltip: lyricsMode ? '封面' : '歌词',
-            onPressed: onToggleLyrics,
-            icon: Icon(lyricsMode ? Icons.album_outlined : Icons.lyrics_outlined, color: Colors.white70),
+          PopupMenuButton<String>(
+            tooltip: '播放设置',
+            icon: const Icon(Icons.tune_rounded, color: Colors.white70, size: 21),
+            onSelected: (value) {
+              if (value == 'off') {
+                player.setSleepTimer(null);
+              } else if (value.startsWith('speed:')) {
+                player.setSpeed(double.parse(value.substring(6)));
+              } else if (value.startsWith('sleep:')) {
+                player.setSleepTimer(Duration(minutes: int.parse(value.substring(6))));
+              }
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(enabled: false, child: Text('播放速度')),
+              for (final speed in const [0.75, 1.0, 1.25, 1.5, 2.0])
+                PopupMenuItem(
+                  value: 'speed:$speed',
+                  child: Row(
+                    children: [
+                      Text('${speed}x'),
+                      if (player.speed == speed) ...[
+                        const Spacer(),
+                        const Icon(Icons.check_rounded, size: 17),
+                      ],
+                    ],
+                  ),
+                ),
+              const PopupMenuDivider(),
+              const PopupMenuItem(enabled: false, child: Text('定时关闭')),
+              for (final minutes in const [15, 30, 60])
+                PopupMenuItem(value: 'sleep:$minutes', child: Text('$minutes 分钟')),
+              const PopupMenuItem(value: 'off', child: Text('关闭定时')),
+            ],
           ),
           IconButton(
             tooltip: '播放队列',
@@ -217,16 +259,19 @@ class _PlayerHeader extends StatelessWidget {
 
 class _WidePlayer extends StatelessWidget {
   const _WidePlayer({
+    super.key,
     required this.player,
     required this.dragValue,
     required this.onDrag,
     required this.onDragEnd,
+    required this.onOpenLyrics,
   });
 
   final PlayerController player;
   final double? dragValue;
   final ValueChanged<double> onDrag;
   final ValueChanged<double> onDragEnd;
+  final VoidCallback onOpenLyrics;
 
   @override
   Widget build(BuildContext context) {
@@ -245,7 +290,7 @@ class _WidePlayer extends StatelessWidget {
                 Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 350),
-                    child: _Artwork(track: track),
+                    child: _Artwork(track: track, onTap: onOpenLyrics),
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -276,17 +321,18 @@ class _WidePlayer extends StatelessWidget {
 }
 
 class _ArtworkPanel extends StatelessWidget {
-  const _ArtworkPanel({super.key, required this.player});
+  const _ArtworkPanel({super.key, required this.player, required this.onOpenLyrics});
 
   final PlayerController player;
+  final VoidCallback onOpenLyrics;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final size = min(constraints.maxWidth - 72, constraints.maxHeight - 12).clamp(170.0, 360.0).toDouble();
+        final size = min(constraints.maxWidth - 72, constraints.maxHeight - 12).clamp(190.0, 390.0).toDouble();
         return Center(
-          child: _Artwork(track: player.current!, size: size),
+          child: _Artwork(track: player.current!, size: size, onTap: onOpenLyrics),
         );
       },
     );
@@ -294,10 +340,11 @@ class _ArtworkPanel extends StatelessWidget {
 }
 
 class _Artwork extends StatelessWidget {
-  const _Artwork({required this.track, this.size});
+  const _Artwork({required this.track, this.size, this.onTap});
 
   final Track track;
   final double? size;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -312,10 +359,19 @@ class _Artwork extends StatelessWidget {
           ),
         ],
       ),
-      child: CoverArt(url: track.coverUrl, size: size, radius: 22, icon: Icons.graphic_eq_rounded),
+      child: CoverArt(
+        url: track.coverUrl,
+        artist: track.displayArtist,
+        album: track.displayAlbum,
+        title: track.title,
+        size: size,
+        radius: 22,
+        icon: Icons.graphic_eq_rounded,
+      ),
     );
-    if (size != null) return SizedBox(width: size, height: size, child: artwork);
-    return AspectRatio(aspectRatio: 1, child: artwork);
+    final wrapped = GestureDetector(onTap: onTap, child: artwork);
+    if (size != null) return SizedBox(width: size, height: size, child: wrapped);
+    return AspectRatio(aspectRatio: 1, child: wrapped);
   }
 }
 
@@ -325,16 +381,12 @@ class _BottomSection extends StatelessWidget {
     required this.dragValue,
     required this.onDrag,
     required this.onDragEnd,
-    required this.lyricsMode,
-    required this.onToggleLyrics,
   });
 
   final PlayerController player;
   final double? dragValue;
   final ValueChanged<double> onDrag;
   final ValueChanged<double> onDragEnd;
-  final bool lyricsMode;
-  final VoidCallback onToggleLyrics;
 
   @override
   Widget build(BuildContext context) {
@@ -353,11 +405,6 @@ class _BottomSection extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              IconButton(
-                tooltip: lyricsMode ? '显示封面' : '显示歌词',
-                onPressed: onToggleLyrics,
-                icon: Icon(lyricsMode ? Icons.album_outlined : Icons.lyrics_outlined, color: Colors.white54, size: 21),
-              ),
               IconButton(
                 tooltip: '收藏',
                 onPressed: () => _toggleStar(context, player.current!),
@@ -637,15 +684,7 @@ class _LyricsPanelState extends State<_LyricsPanel> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.lyrics_outlined, color: Colors.white38, size: 30),
-            const SizedBox(height: 12),
-            const Text('暂无歌词', style: TextStyle(color: Colors.white70, fontSize: 17, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 8),
-            const Text(
-              '已尝试逐行歌词、LRCLIB、网易云与 lyrics.ovh',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white38, fontSize: 11.5),
-            ),
+            const Text('暂无歌词', style: TextStyle(color: Colors.white70, fontSize: 20, fontWeight: FontWeight.w600)),
             if (widget.onRetry != null) ...[
               const SizedBox(height: 12),
               TextButton.icon(
@@ -665,7 +704,7 @@ class _LyricsPanelState extends State<_LyricsPanel> {
         child: Text(
           lyrics.plainText,
           textAlign: widget.fullScreen ? TextAlign.center : TextAlign.left,
-          style: const TextStyle(color: Colors.white70, fontSize: 15, height: 1.9),
+          style: const TextStyle(color: Colors.white70, fontSize: 18, height: 1.9),
         ),
       );
     }
@@ -678,66 +717,64 @@ class _LyricsPanelState extends State<_LyricsPanel> {
       });
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
-          child: Text('歌词 · ${lyrics.provider}', style: const TextStyle(color: Colors.white30, fontSize: 10.5, letterSpacing: 0.5)),
-        ),
-        Expanded(
-          child: ScrollablePositionedList.builder(
-            itemScrollController: _itemScroll,
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
-            itemCount: lyrics.lines.length,
-            itemBuilder: (context, index) {
-              final line = lyrics.lines[index];
-              final isActive = index == active;
-              final isPast = active >= 0 && index < active;
-              final textColor = isActive
-                  ? Colors.white
-                  : isPast
-                      ? Colors.white.withValues(alpha: 0.28)
-                      : Colors.white.withValues(alpha: 0.42);
-              return GestureDetector(
-                onTap: line.time == null ? null : () => context.read<PlayerController>().seek(line.time!),
-                behavior: HitTestBehavior.opaque,
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: isActive ? 12 : 9, horizontal: 4),
-                  child: Column(
-                    children: [
-                      AnimatedDefaultTextStyle(
-                        duration: const Duration(milliseconds: 260),
-                        curve: Curves.easeOut,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: textColor,
-                          fontSize: isActive ? (widget.fullScreen ? 23 : 20) : (widget.fullScreen ? 16 : 15),
-                          fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-                          height: 1.35,
-                        ),
-                        child: Text(line.text, textAlign: TextAlign.center),
-                      ),
-                      if (line.translation?.trim().isNotEmpty == true) ...[
-                        const SizedBox(height: 5),
-                        Text(
-                          line.translation!,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: isActive ? 0.58 : 0.24),
-                            fontSize: isActive ? 12.5 : 11,
-                            height: 1.4,
-                          ),
-                        ),
-                      ],
-                    ],
+    return ShaderMask(
+      shaderCallback: (rect) => const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Colors.transparent, Colors.white, Colors.white, Colors.transparent],
+        stops: [0, 0.16, 0.84, 1],
+      ).createShader(rect),
+      blendMode: BlendMode.dstIn,
+      child: ScrollablePositionedList.builder(
+        itemScrollController: _itemScroll,
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 80),
+        itemCount: lyrics.lines.length,
+        itemBuilder: (context, index) {
+          final line = lyrics.lines[index];
+          final isActive = index == active;
+          final isPast = active >= 0 && index < active;
+          final textColor = isActive
+              ? Colors.white
+              : isPast
+                  ? Colors.white.withValues(alpha: 0.22)
+                  : Colors.white.withValues(alpha: 0.38);
+          return GestureDetector(
+            onTap: line.time == null ? null : () => context.read<PlayerController>().seek(line.time!),
+            behavior: HitTestBehavior.opaque,
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  AnimatedDefaultTextStyle(
+                    duration: const Duration(milliseconds: 260),
+                    curve: Curves.easeOut,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: textColor,
+                      fontSize: isActive ? 27 : 19,
+                      fontWeight: isActive ? FontWeight.w800 : FontWeight.w500,
+                      height: 1.3,
+                    ),
+                    child: Text(line.text, textAlign: TextAlign.center),
                   ),
-                ),
-              );
-            },
-          ),
-        ),
-      ],
+                  if (line.translation?.trim().isNotEmpty == true) ...[
+                    const SizedBox(height: 5),
+                    Text(
+                      line.translation!,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: isActive ? 0.6 : 0.22),
+                        fontSize: isActive ? 14 : 12,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }
@@ -817,7 +854,14 @@ class _QueueSheet extends StatelessWidget {
                                         ),
                                 ),
                                 const SizedBox(width: 4),
-                                CoverArt(url: track.coverUrl, size: 38, radius: 8),
+                                CoverArt(
+                                  url: track.coverUrl,
+                                  artist: track.displayArtist,
+                                  album: track.displayAlbum,
+                                  title: track.title,
+                                  size: 38,
+                                  radius: 8,
+                                ),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(

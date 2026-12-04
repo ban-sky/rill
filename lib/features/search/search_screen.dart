@@ -156,7 +156,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 child: EmptyState(
                   icon: Icons.travel_explore_rounded,
                   title: '搜索你的音乐',
-                  description: '搜索歌曲、专辑和艺术家。',
+                  
                 ),
               )
             else if (result.isEmpty)
@@ -165,7 +165,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 child: EmptyState(
                   icon: Icons.search_off_rounded,
                   title: '没有找到结果',
-                  description: '换一个关键词试试，或者检查服务器的媒体库索引。',
+                  
                 ),
               )
             else ...[

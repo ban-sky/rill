@@ -317,6 +317,14 @@ class RemoteLibraryController extends ChangeNotifier {
     await loadPlaylists();
   }
 
+  Future<void> scrobble(Track track) async {
+    final client = this.client;
+    if (client == null || track.remoteId == null) return;
+    try {
+      await client.scrobble(track);
+    } catch (_) {}
+  }
+
   Future<void> toggleStar(Track track) async {
     final api = client;
     if (api == null) throw const SubsonicException(0, '还没有连接媒体服务器');

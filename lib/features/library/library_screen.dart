@@ -237,10 +237,10 @@ class _AlbumsTab extends StatelessWidget {
     return GridView.builder(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 100),
       gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: context.isCompactLayout ? 170 : 210,
-        mainAxisExtent: context.isCompactLayout ? 225 : 260,
-        crossAxisSpacing: 16,
-        mainAxisSpacing: 18,
+        maxCrossAxisExtent: context.isCompactLayout ? 180 : 240,
+        mainAxisExtent: context.isCompactLayout ? 240 : 300,
+        crossAxisSpacing: 18,
+        mainAxisSpacing: 22,
       ),
       itemCount: albums.length,
       itemBuilder: (context, index) {

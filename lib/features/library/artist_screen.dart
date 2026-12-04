@@ -219,6 +219,8 @@ class _ArtistBody extends StatelessWidget {
                           children: [
                             CoverArt(
                               url: artist.coverUrl,
+                              artist: artist.name,
+                              artistImage: true,
                               size: compact ? 126 : 154,
                               radius: 999,
                               icon: Icons.person_rounded,

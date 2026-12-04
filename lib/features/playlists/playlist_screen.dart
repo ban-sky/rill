@@ -5,6 +5,7 @@ import '../../core/theme/context_ext.dart';
 import '../../core/utils/format.dart';
 import '../../data/models/track.dart';
 import '../../data/remote/remote_media.dart';
+import '../../data/services/download_service.dart';
 import '../../state/player_controller.dart';
 import '../../state/remote_library_controller.dart';
 import '../common/widgets.dart';
@@ -183,6 +184,21 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                               child: Text('顺序播放'),
                             ),
                           ),
+                          const SizedBox(width: 8),
+                          IconButton.outlined(
+                            onPressed: songs.isEmpty
+                                ? null
+                                : () async {
+                                    try {
+                                      await context.read<DownloadService>().downloadAll(songs);
+                                      if (context.mounted) showRillSnack(context, '已加入下载');
+                                    } catch (error) {
+                                      if (context.mounted) showRillSnack(context, '$error');
+                                    }
+                                  },
+                            icon: const Icon(Icons.download_rounded),
+                            tooltip: '下载全部',
+                          ),
                         ],
                       ),
                       const SizedBox(height: 16),
@@ -196,7 +212,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                   child: EmptyState(
                     icon: Icons.music_note_rounded,
                     title: '歌单还是空的',
-                    description: '在歌曲菜单中选择「添加到歌单」，把喜欢的音乐放进来。',
+                    
                   ),
                 )
               else
